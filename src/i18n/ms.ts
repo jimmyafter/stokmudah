@@ -69,6 +69,7 @@ export const ms: Record<TKey, string> = {
   'stock.search': 'Cari barang anda',
   'stock.all': 'Semua',
   'stock.low': 'Hampir habis',
+  'stock.expiring': 'Hampir luput',
   'stock.noResults': 'Tiada barang yang sepadan.',
 
   'item.open': 'Pek dibuka',

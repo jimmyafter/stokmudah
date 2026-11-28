@@ -8,11 +8,11 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { statusOf } from '@/lib/stock';
+import { daysToExpiry, unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Location } from '@/types';
 
-type Filter = 'all' | Location | 'low';
+type Filter = 'all' | Location | 'low' | 'expiring';
 
 const LOCATIONS: Location[] = ['kitchen', 'bathroom', 'storeroom'];
 
@@ -27,7 +27,11 @@ export default function StockScreen() {
     return items.filter((item) => {
       if (needle && !item.name.toLowerCase().includes(needle)) return false;
       if (filter === 'all') return true;
-      if (filter === 'low') return statusOf(item) !== 'fine';
+      if (filter === 'low') return unitsLeft(item) <= item.minStock;
+      if (filter === 'expiring') {
+        const days = daysToExpiry(item);
+        return days !== null && days <= item.warnDays;
+      }
       return item.location === filter;
     });
   }, [items, query, filter]);
@@ -76,6 +80,7 @@ export default function StockScreen() {
           />
         ))}
         <Chip label={t('stock.low')} selected={filter === 'low'} onPress={() => setFilter('low')} />
+        <Chip label={t('stock.expiring')} selected={filter === 'expiring'} onPress={() => setFilter('expiring')} />
       </View>
 
       {visible.length === 0 ? (

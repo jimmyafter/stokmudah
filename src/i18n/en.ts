@@ -67,6 +67,7 @@ export const en = {
   'stock.search': 'Search your items',
   'stock.all': 'All',
   'stock.low': 'Low',
+  'stock.expiring': 'Expiry soon',
   'stock.noResults': 'No items match.',
 
   'item.open': 'Open pack',
