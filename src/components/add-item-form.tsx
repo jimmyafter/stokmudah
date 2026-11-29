@@ -23,8 +23,8 @@ import type { Category, Location } from '@/types';
 
 const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
 
-type ExpiryChoice = 'none' | '3d' | '1w' | '2w' | '1m' | '6m' | '1y';
-const EXPIRY: { id: ExpiryChoice; key: TKey }[] = [
+export type ExpiryChoice = 'none' | '3d' | '1w' | '2w' | '1m' | '6m' | '1y';
+export const EXPIRY: { id: ExpiryChoice; key: TKey }[] = [
   { id: 'none', key: 'add.noExpiry' },
   { id: '3d', key: 'add.in3d' },
   { id: '1w', key: 'add.in1w' },
@@ -34,7 +34,7 @@ const EXPIRY: { id: ExpiryChoice; key: TKey }[] = [
   { id: '1y', key: 'add.in1y' },
 ];
 
-function expiryDate(choice: ExpiryChoice): string | undefined {
+export function expiryDate(choice: ExpiryChoice): string | undefined {
   const now = new Date();
   switch (choice) {
     case '3d': return toISODate(addDays(now, 3));

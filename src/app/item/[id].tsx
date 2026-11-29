@@ -5,6 +5,8 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
+import { BuyMore } from '@/components/buy-more';
+import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -36,6 +38,8 @@ export default function ItemDetail() {
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const toast = useToast();
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
   const [batchDate, setBatchDate] = useState('');
@@ -86,20 +90,41 @@ export default function ItemDetail() {
           </Text>
           <Pill label={label} tone={tone} />
         </View>
-        {!editing ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('item.edit')}
-            onPress={() => {
-              setName(item.name);
-              setCategory(item.category);
-              setLocation(item.location);
-              setUnit(item.unit ?? 'pack');
-              setEditing(true);
-            }}
-            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', ...Shadow.card }}>
-            <Icon name="edit" color={theme.text} size={20} />
-          </Pressable>
+        {!editing && !buying && !batchId ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={onList ? t('item.addedToList') : t('item.addToList')}
+              accessibilityState={{ selected: onList }}
+              onPress={() => {
+                toggleExcluded(item.id);
+                toast.show({ message: t(onList ? 'toast.listRemoved' : 'toast.listAdded', { name: item.name }) });
+              }}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: onList ? theme.primary : theme.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+                ...Shadow.card,
+              }}>
+              <Icon name="shop" color={onList ? theme.onPrimary : theme.text} size={19} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('item.edit')}
+              onPress={() => {
+                setName(item.name);
+                setCategory(item.category);
+                setLocation(item.location);
+                setUnit(item.unit ?? 'pack');
+                setEditing(true);
+              }}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', ...Shadow.card }}>
+              <Icon name="edit" color={theme.text} size={19} />
+            </Pressable>
+          </View>
         ) : null}
       </View>
 
@@ -162,6 +187,8 @@ export default function ItemDetail() {
             />
           </View>
         </View>
+      ) : buying ? (
+        <BuyMore item={item} onClose={() => setBuying(false)} />
       ) : batchId ? (
         <View style={{ gap: 12 }}>
           <Text variant="h2">{t('batch.edit')}</Text>
@@ -246,22 +273,18 @@ export default function ItemDetail() {
       </View>
 
       <View style={{ gap: 10 }}>
+        <Button label={t('buy.title')} onPress={() => setBuying(true)} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button
             label={t('item.countNow')}
+            small
+            variant="secondary"
             style={{ flex: 1 }}
             onPress={() => router.push({ pathname: '/count', params: { id: item.id } })}
           />
           <Button
-            label={onList ? t('item.addedToList') : t('item.addToList')}
-            variant="secondary"
-            style={{ flex: 1 }}
-            onPress={() => toggleExcluded(item.id)}
-          />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button
             label={t('item.markUsed')}
+            small
             variant="secondary"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
@@ -269,6 +292,7 @@ export default function ItemDetail() {
           />
           <Button
             label={t('item.throwAway')}
+            small
             variant="danger"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
