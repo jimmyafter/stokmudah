@@ -72,9 +72,11 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const [count, setCount] = useState(1);
   const [unitChoice, setUnitChoice] = useState<UnitChoice>('pack');
   const [perCarton, setPerCarton] = useState(12);
+  const [perBox, setPerBox] = useState(10);
   const byCarton = unitChoice === 'carton';
-  const packs = byCarton ? count * perCarton : count;
-  const storedUnit: Unit = unitChoice === 'carton' ? 'pack' : unitChoice;
+  const byBox = unitChoice === 'box';
+  const packs = byCarton ? count * perCarton : byBox ? count * perBox : count;
+  const storedUnit: Unit = byCarton ? 'pack' : byBox ? 'piece' : (unitChoice as Unit);
   const [level, setLevel] = useState(1);
   const [category, setCategory] = useState<Category>(initialCategory ?? 'pantry');
   const [location, setLocation] = useState<Location>('kitchen');
@@ -117,6 +119,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       packs,
       unit: storedUnit,
       perCarton: byCarton ? perCarton : undefined,
+      perBox: byBox ? perBox : undefined,
       level,
       photo: itemPhoto,
       photoFull: itemPhotoFull,
@@ -199,6 +202,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
                 setPickedBarcode(item.barcode);
                 setUnitChoice(item.unit ?? 'pack');
                 if (item.perCarton) setPerCarton(item.perCarton);
+                if (item.perBox) setPerBox(item.perBox);
                 if (item.price !== undefined) setPrice(item.price.toFixed(2));
                 setTyped(false);
               }}
@@ -244,22 +248,22 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         />
       </View>
 
-      {byCarton ? (
+      {byCarton || byBox ? (
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text variant="h3" style={{ flex: 1 }}>
-              {t('add.perCarton')}
+              {t(byBox ? 'add.perBox' : 'add.perCarton')}
             </Text>
             <Stepper
-              value={perCarton}
+              value={byBox ? perBox : perCarton}
               min={1}
-              onChange={setPerCarton}
-              decreaseLabel={`${t('add.perCarton')} −`}
-              increaseLabel={`${t('add.perCarton')} +`}
+              onChange={byBox ? setPerBox : setPerCarton}
+              decreaseLabel={`${t(byBox ? 'add.perBox' : 'add.perCarton')} −`}
+              increaseLabel={`${t(byBox ? 'add.perBox' : 'add.perCarton')} +`}
             />
           </View>
           <Text variant="small" weight={700} color="primaryDark">
-            {t('add.cartonTotal', { n: count, total: packs })}
+            {t(byBox ? 'add.boxTotal' : 'add.cartonTotal', { n: count, total: packs })}
           </Text>
         </View>
       ) : null}
@@ -322,7 +326,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       />
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
-        {t('add.pricePer', { unit: unitSingular(t, unitChoice === 'carton' ? 'pack' : unitChoice).toLowerCase() })}
+        {t('add.pricePer', { unit: unitSingular(t, byCarton ? 'pack' : byBox ? 'piece' : unitChoice).toLowerCase() })}
       </Text>
       <TextInput
         value={price}
@@ -330,7 +334,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         keyboardType="decimal-pad"
         placeholder="0.00"
         placeholderTextColor={theme.textMuted}
-        accessibilityLabel={t('add.pricePer', { unit: unitSingular(t, unitChoice === 'carton' ? 'pack' : unitChoice).toLowerCase() })}
+        accessibilityLabel={t('add.pricePer', { unit: unitSingular(t, byCarton ? 'pack' : byBox ? 'piece' : unitChoice).toLowerCase() })}
         style={{
           minHeight: 48,
           paddingHorizontal: 14,
