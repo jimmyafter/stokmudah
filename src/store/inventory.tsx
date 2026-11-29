@@ -37,6 +37,7 @@ export interface NewPurchase {
   expiry?: string;
   price?: number;
   photo?: string;
+  photoFull?: string;
 }
 
 interface InventoryValue {
@@ -157,6 +158,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
                     level: item.quantity > 0 ? item.level : purchase.level,
                     price: purchase.price ?? item.price,
                     photo: item.photo ?? purchase.photo,
+                    photoFull: item.photo ? item.photoFull : purchase.photoFull,
                     batches: [...item.batches, batch],
                   }
                 : item,
@@ -176,6 +178,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           warnDays: purchase.category === 'fresh' ? 3 : 30,
           price: purchase.price,
           photo: purchase.photo,
+          photoFull: purchase.photoFull,
           batches: [batch],
         };
         return { ...current, items: [created, ...current.items] };

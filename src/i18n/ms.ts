@@ -93,6 +93,7 @@ export const ms: Record<TKey, string> = {
   'batch.edit': 'Ubah kelompok',
   'batch.remove': 'Buang kelompok',
   'batch.expiryNone': 'Tiada tarikh luput',
+  'photo.enlarge': 'Lihat gambar',
   'photo.add': 'Tambah gambar',
   'photo.change': 'Tukar gambar',
   'photo.take': 'Ambil gambar',

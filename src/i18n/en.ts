@@ -91,6 +91,7 @@ export const en = {
   'batch.edit': 'Edit batch',
   'batch.remove': 'Remove batch',
   'batch.expiryNone': 'No expiry date',
+  'photo.enlarge': 'View photo',
   'photo.add': 'Add photo',
   'photo.change': 'Change photo',
   'photo.take': 'Take a photo',

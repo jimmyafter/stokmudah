@@ -37,6 +37,8 @@ export interface Item {
   store?: string;
   /** Small JPEG data URI taken when the item was scanned. */
   photo?: string;
+  /** File uri of a larger copy, shown when the picture is enlarged. */
+  photoFull?: string;
 }
 
 export interface Recipient {

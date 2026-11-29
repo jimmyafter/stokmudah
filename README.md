@@ -77,3 +77,5 @@ supabase         migrations and functions/scan (the deployed edge function)
 - Replace the default Expo app icon and splash image in `assets/`.
 - Set `ios.bundleIdentifier` and `android.package` in `app.json`.
 - Choose a licence for the repository.
+
+- **Enlarge photos:** tap an item's thumbnail (in lists or the item sheet) to view it full screen. A larger copy is kept on the phone next to the small thumbnail.

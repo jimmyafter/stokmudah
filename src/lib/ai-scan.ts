@@ -1,5 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 
+import { savePhotoFile } from '@/lib/photo';
 import type { Category } from '@/types';
 import { ensureSession, supabase } from '@/lib/supabase';
 
@@ -13,7 +14,7 @@ export interface ReceiptLine {
 }
 
 export type ScanOutcome<T> =
-  | { ok: true; data: T; used: number; limit: number; photo?: string }
+  | { ok: true; data: T; used: number; limit: number; photo?: string; photoFull?: string }
   | { ok: false; reason: 'quota' | 'network' | 'failed' | 'notconfigured' | 'auth' };
 
 interface Raw {
@@ -54,6 +55,7 @@ async function run(uri: string, mode: ScanMode): Promise<ScanOutcome<Record<stri
     const image = await prepare(uri, mode);
     if (!image) return { ok: false, reason: 'failed' };
     const photo = mode === 'item' ? await thumbnail(uri) : undefined;
+    const photoFull = mode === 'item' ? await savePhotoFile(uri) : undefined;
     const { data, error } = await supabase.functions.invoke<Raw>('scan', { body: { mode, image } });
     if (error) {
       const status = (error as { context?: { status?: number } }).context?.status;
@@ -63,7 +65,7 @@ async function run(uri: string, mode: ScanMode): Promise<ScanOutcome<Record<stri
       return { ok: false, reason: error.name === 'FunctionsFetchError' ? 'network' : 'failed' };
     }
     if (!data?.result) return { ok: false, reason: 'failed' };
-    return { ok: true, data: data.result, used: data.used, limit: data.limit, photo };
+    return { ok: true, data: data.result, used: data.used, limit: data.limit, photo, photoFull };
   } catch {
     return { ok: false, reason: 'network' };
   }

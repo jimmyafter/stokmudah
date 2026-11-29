@@ -50,6 +50,7 @@ interface AddItemFormProps {
   initialCategory?: Category;
   /** Thumbnail from the scan, saved with the item. */
   photo?: string;
+  photoFull?: string;
   /** An exact date (YYYY-MM-DD), for example read from a photo of the pack. */
   initialExpiry?: string;
   /** Shown above the form, for example "Product found". */
@@ -58,12 +59,13 @@ interface AddItemFormProps {
   onCancel: () => void;
 }
 
-export function AddItemForm({ initialName, barcode, initialCategory, initialExpiry, photo, banner, onSave, onCancel }: AddItemFormProps) {
+export function AddItemForm({ initialName, barcode, initialCategory, initialExpiry, photo, photoFull, banner, onSave, onCancel }: AddItemFormProps) {
   const theme = useTheme();
   const { t, items, wouldExceedLimit } = useInventory();
   const [pickedBarcode, setPickedBarcode] = useState<string | undefined>();
   const [typed, setTyped] = useState(false);
   const [itemPhoto, setItemPhoto] = useState<string | undefined>(photo);
+  const [itemPhotoFull, setItemPhotoFull] = useState<string | undefined>(photoFull);
   const [name, setName] = useState(initialName);
   const [packs, setPacks] = useState(1);
   const [level, setLevel] = useState(1);
@@ -108,6 +110,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       packs,
       level,
       photo: itemPhoto,
+      photoFull: itemPhotoFull,
       expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiry === 'scanned' ? initialExpiry : expiryDate(expiry),
       price: Number.isFinite(parsed) ? parsed : undefined,
     });
@@ -129,7 +132,16 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         </Text>
       ) : null}
 
-      <PhotoTile name={name} photo={itemPhoto} onChange={setItemPhoto} size={72} withLabel />
+      <PhotoTile
+        name={name}
+        photo={itemPhoto}
+        size={72}
+        withLabel
+        onChange={(thumb, full) => {
+          setItemPhoto(thumb);
+          setItemPhotoFull(full);
+        }}
+      />
 
       <Text variant="label" color="textMuted">
         {t('add.name')}

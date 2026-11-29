@@ -29,6 +29,7 @@ type Stage =
       category?: Category;
       expiry?: string;
       photo?: string;
+      photoFull?: string;
       notice?: string;
     };
 
@@ -102,6 +103,7 @@ export default function CameraScreen() {
         category: found ? r.data.category : undefined,
         expiry: found ? r.data.expiry : undefined,
         photo: r.photo,
+        photoFull: r.photoFull,
         lookup: found ? 'ai' : 'none',
         notice: found ? (r.data.expiry ? t('camera.aiFoundExpiry') : t('camera.aiFound')) : t('camera.aiNothing'),
       });
@@ -149,6 +151,7 @@ export default function CameraScreen() {
         initialCategory={stage.category}
         initialExpiry={stage.expiry}
         photo={stage.photo}
+        photoFull={stage.photoFull}
         barcode={stage.barcode}
         banner={bannerFor(stage)}
         onCancel={() => {

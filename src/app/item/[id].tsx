@@ -4,6 +4,8 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
+import { PhotoViewer } from '@/components/photo-viewer';
+import { deletePhotoFile } from '@/lib/photo';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
@@ -31,6 +33,7 @@ export default function ItemDetail() {
   const statusLabel = useStatusLabel();
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
   const [batchDate, setBatchDate] = useState('');
@@ -61,7 +64,16 @@ export default function ItemDetail() {
       insetTop={false}
       contentStyle={{ paddingTop: 28 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <PhotoTile name={item.name} photo={item.photo} size={64} onChange={(photo) => updateItem(item.id, { photo })} />
+        <PhotoTile
+          name={item.name}
+          photo={item.photo}
+          size={64}
+          onView={() => setViewing(true)}
+          onChange={(photo, photoFull) => {
+            deletePhotoFile(item.photoFull);
+            updateItem(item.id, { photo, photoFull });
+          }}
+        />
         <View style={{ flex: 1, gap: 3 }}>
           <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>
             {item.name}
@@ -301,12 +313,14 @@ export default function ItemDetail() {
         small
         variant="ghost"
         onPress={() => {
+          deletePhotoFile(item.photoFull);
           deleteItem(item.id);
           router.back();
         }}
       />
         </>
       )}
+      <PhotoViewer uri={viewing ? (item.photoFull ?? item.photo) : undefined} title={item.name} onClose={() => setViewing(false)} />
     </Screen>
   );
 }

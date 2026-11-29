@@ -1,8 +1,10 @@
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
 import { LevelBar } from '@/components/level-bar';
 import { Pill, toneForStatus } from '@/components/pill';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Text } from '@/components/text';
 import { formatDays } from '@/i18n';
 import { daysToExpiry, statusOf, unitsLeft } from '@/lib/stock';
@@ -51,12 +53,15 @@ export function useStatusLabel() {
 
 export function ItemRow({ item, index = 0, showBar = true }: { item: Item; index?: number; showBar?: boolean }) {
   const theme = useTheme();
+  const { t } = useInventory();
   const statusLabel = useStatusLabel();
   const { label, tone } = statusLabel(item);
   const status = statusOf(item);
   const fraction = Math.min(1, unitsLeft(item) / Math.max(1, item.usualQty));
+  const [viewing, setViewing] = useState(false);
 
   return (
+    <>
     <Link href={{ pathname: '/item/[id]', params: { id: item.id } }} asChild>
       <Pressable
         accessibilityRole="button"
@@ -70,7 +75,17 @@ export function ItemRow({ item, index = 0, showBar = true }: { item: Item; index
           alignItems: 'center',
           gap: 12,
         }}>
-        <Avatar name={item.name} index={index} photo={item.photo} />
+        {item.photo ? (
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`${item.name}: ${t('photo.enlarge')}`}
+            hitSlop={4}
+            onPress={() => setViewing(true)}>
+            <Avatar name={item.name} index={index} photo={item.photo} />
+          </Pressable>
+        ) : (
+          <Avatar name={item.name} index={index} />
+        )}
         <View style={{ flex: 1, gap: 6 }}>
           <Text variant="h3" numberOfLines={1}>
             {item.name}
@@ -80,5 +95,7 @@ export function ItemRow({ item, index = 0, showBar = true }: { item: Item; index
         <Pill label={label} tone={tone} />
       </Pressable>
     </Link>
+    <PhotoViewer uri={viewing ? (item.photoFull ?? item.photo) : undefined} title={item.name} onClose={() => setViewing(false)} />
+    </>
   );
 }
