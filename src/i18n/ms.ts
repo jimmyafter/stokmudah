@@ -153,7 +153,7 @@ export const ms: Record<TKey, string> = {
   'add.unit': 'Dikira dalam',
   'add.howMany': 'Berapa banyak?',
   'add.perCarton': 'Berapa dalam 1 karton/kotak?',
-  'add.cartonOf': 'Setiap satu di dalam ialah',
+  'add.cartonOf': 'Unit',
   'add.cartonTotal': '{n} karton/kotak = {total} {unit}',
   'add.pricePer': 'Harga satu {unit} (RM)',
   'unit.bottle': 'Botol',

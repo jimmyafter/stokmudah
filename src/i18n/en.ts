@@ -151,7 +151,7 @@ export const en = {
   'add.unit': 'Counted in',
   'add.howMany': 'How many?',
   'add.perCarton': 'How many in 1 carton/box?',
-  'add.cartonOf': 'Each one inside is a',
+  'add.cartonOf': 'Unit',
   'add.cartonTotal': '{n} cartons/boxes = {total} {unit}',
   'add.pricePer': 'Price per {unit} (RM)',
   'unit.bottle': 'Bottle',
