@@ -2,7 +2,7 @@ import { placeName } from '@/lib/places';
 import { unitPlural } from '@/lib/units';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -12,14 +12,13 @@ import { LevelSlider } from '@/components/level-slider';
 import { Screen } from '@/components/screen';
 import { Stepper } from '@/components/stepper';
 import { Text } from '@/components/text';
-import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { levelLabel } from '@/i18n';
-import { fromUnits, unitsLeft } from '@/lib/stock';
+import { unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Item } from '@/types';
 
-type Method = 'blind' | 'level' | 'number';
+type Method = 'level' | 'number';
 
 interface Difference {
   name: string;
@@ -43,8 +42,6 @@ export default function CountScreen() {
   const [method, setMethod] = useState<Method>('level');
   const [quantity, setQuantity] = useState<number | null>(null);
   const [level, setLevel] = useState<number | null>(null);
-  const [guess, setGuess] = useState('');
-  const [revealed, setRevealed] = useState(false);
   const [differences, setDifferences] = useState<Difference[]>([]);
   const [updated, setUpdated] = useState(0);
 
@@ -98,17 +95,11 @@ export default function CountScreen() {
     setIndex((i) => i + 1);
     setQuantity(null);
     setLevel(null);
-    setGuess('');
-    setRevealed(false);
   }
 
   function apply() {
     let next: { quantity: number; level: number };
-    if (method === 'blind') {
-      const parsed = parseFloat(guess.replace(',', '.'));
-      if (!Number.isFinite(parsed)) return;
-      next = fromUnits(parsed);
-    } else if (method === 'number') {
+    if (method === 'number') {
       next = { quantity: shownQuantity, level: current.level };
     } else {
       next = { quantity: shownQuantity, level: shownLevel };
@@ -122,19 +113,13 @@ export default function CountScreen() {
     advance();
   }
 
-  const blindReady = guess.trim().length > 0 && Number.isFinite(parseFloat(guess.replace(',', '.')));
-
   return (
     <Screen
       insetBottom
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button label={t('common.skip')} variant="secondary" style={{ flex: 1 }} onPress={advance} />
-          {method === 'blind' && !revealed ? (
-            <Button label={t('common.done')} style={{ flex: 2 }} disabled={!blindReady} onPress={() => setRevealed(true)} />
-          ) : (
-            <Button label={t('common.next')} style={{ flex: 2 }} disabled={method === 'blind' && !blindReady} onPress={apply} />
-          )}
+          <Button label={t('common.next')} style={{ flex: 2 }} onPress={apply} />
         </View>
       }>
       <Header title={t('count.title')} />
@@ -159,15 +144,12 @@ export default function CountScreen() {
         <Text variant="small" color="textMuted">
           {method === 'level' ? t('count.howMuch') : t('count.howMany')}
         </Text>
-        {method !== 'blind' ? (
-          <Text weight={800} style={{ fontSize: 28, marginTop: 6 }}>
-            {method === 'level' ? levelLabel(t, shownLevel) : shownQuantity}
-          </Text>
-        ) : null}
+        <Text weight={800} style={{ fontSize: 28, marginTop: 6 }}>
+          {method === 'level' ? levelLabel(t, shownLevel) : shownQuantity}
+        </Text>
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Chip label={t('count.blind')} selected={method === 'blind'} onPress={() => { setMethod('blind'); setRevealed(false); }} />
         <Chip label={t('count.level')} selected={method === 'level'} onPress={() => setMethod('level')} />
         <Chip label={t('count.number')} selected={method === 'number'} onPress={() => setMethod('number')} />
       </View>
@@ -185,45 +167,6 @@ export default function CountScreen() {
       {method === 'number' ? (
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${unitPlural(t, current.unit)} −`} increaseLabel={`${unitPlural(t, current.unit)} +`} />
-        </View>
-      ) : null}
-
-      {method === 'blind' ? (
-        <View style={{ gap: 10 }}>
-          <Text variant="small" color="textSoft">
-            {t('count.blindPrompt')}
-          </Text>
-          <TextInput
-            value={guess}
-            onChangeText={setGuess}
-            keyboardType="decimal-pad"
-            placeholder="1.5"
-            placeholderTextColor={theme.textMuted}
-            accessibilityLabel={t('count.howMany')}
-            style={{
-              minHeight: 56,
-              paddingHorizontal: 14,
-              borderRadius: 14,
-              borderWidth: 1.5,
-              borderColor: theme.border,
-              backgroundColor: theme.surface,
-              color: theme.text,
-              fontFamily: fontFor(800),
-              fontSize: 22,
-              textAlign: 'center',
-            }}
-          />
-          {revealed ? (
-            <Card tone="soft" style={{ alignItems: 'center' }}>
-              <Text variant="h3" color="primaryDark">
-                {t('count.estimate', { n: estimate.toFixed(1) })}
-              </Text>
-            </Card>
-          ) : (
-            <Text variant="tiny" color="textMuted">
-              {t('count.blindNote')}
-            </Text>
-          )}
         </View>
       ) : null}
     </Screen>
