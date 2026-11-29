@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { ToastProvider } from '@/components/toast';
 import { Colors } from '@/constants/theme';
 import { InventoryProvider, useInventory } from '@/store/inventory';
 
@@ -85,7 +86,9 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <Gate>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Routes palette={palette} />
+          <ToastProvider>
+            <Routes palette={palette} />
+          </ToastProvider>
         </Gate>
       </ThemeProvider>
     </InventoryProvider>

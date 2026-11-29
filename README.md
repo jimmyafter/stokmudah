@@ -81,3 +81,4 @@ supabase         migrations and functions/scan (the deployed edge function)
 - **Enlarge photos:** tap an item's thumbnail (in lists or the item sheet) to view it full screen. A larger copy is kept on the phone next to the small thumbnail.
 - **Units:** when adding an item choose Pack (default), Carton, Kg, Piece or Litre. Carton asks how many packs are in one carton and stocks the total in packs.
 - **Places:** besides Kitchen, Bathroom and Store room, you can add your own place (for example "Mom's house") from Add item or the item edit sheet. Added places can be renamed or removed with "Manage places"; items in a removed place move to Store room. They also work as Stock filters and as sections in the shopping list.
+- **Saved message:** after saving an item or confirming a receipt, a short message appears above the tab bar ("Fresh milk 1L added · 24 packs") with an Undo button. It disappears by itself after 4 seconds.

@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -43,6 +44,17 @@ export interface NewPurchase {
   photoFull?: string;
 }
 
+/** What addPurchase did, so the screen can confirm it and offer Undo. */
+export interface PurchaseResult {
+  name: string;
+  /** True when the purchase was added to an item that already existed. */
+  merged: boolean;
+  /** Units on hand for the item after this purchase. */
+  quantity: number;
+  unit?: Unit;
+  undo: () => void;
+}
+
 interface InventoryValue {
   ready: boolean;
   items: Item[];
@@ -51,7 +63,7 @@ interface InventoryValue {
   excluded: Record<string, boolean>;
   language: Language;
   t: TFunction;
-  addPurchase: (purchase: NewPurchase) => void;
+  addPurchase: (purchase: NewPurchase) => PurchaseResult;
   updateItem: (id: string, patch: Partial<Item>) => void;
   /** Adds a place and returns its id, or the id of an existing place with that name. */
   addPlace: (name: string) => string | null;
@@ -137,11 +149,20 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [ready, state.items, state.settings.reminders, state.settings.language]);
 
+  // The latest state, readable inside callbacks without making them change every render.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   const patch = useCallback((fn: (current: Persisted) => Persisted) => setState(fn), []);
 
   const addPurchase = useCallback(
-    (purchase: NewPurchase): void => {
+    (purchase: NewPurchase): PurchaseResult => {
       const newId = makeId();
+      const batchId = makeId();
+      const wantedName = purchase.name.trim().toLowerCase();
+      const existing = stateRef.current.items.find(
+        (item) => (purchase.barcode && item.barcode === purchase.barcode) || item.name.trim().toLowerCase() === wantedName,
+      );
       patch((current) => {
         const wanted = purchase.name.trim().toLowerCase();
         const match = current.items.find(
@@ -150,7 +171,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             item.name.trim().toLowerCase() === wanted,
         );
         const batch = {
-          id: makeId(),
+          id: batchId,
           quantity: purchase.packs,
           expiry: purchase.expiry,
           price: purchase.price,
@@ -195,6 +216,26 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         };
         return { ...current, items: [created, ...current.items] };
       });
+      return {
+        name: existing?.name ?? purchase.name.trim(),
+        merged: !!existing,
+        quantity: (existing?.quantity ?? 0) + purchase.packs,
+        unit: existing?.unit ?? purchase.unit,
+        // Undo takes back exactly this purchase: the new item, or this batch of an existing one.
+        undo: () =>
+          patch((current) =>
+            existing
+              ? {
+                  ...current,
+                  items: current.items.map((item) =>
+                    item.id === existing.id && item.batches.some((b) => b.id === batchId)
+                      ? { ...item, quantity: Math.max(0, item.quantity - purchase.packs), batches: item.batches.filter((b) => b.id !== batchId) }
+                      : item,
+                  ),
+                }
+              : { ...current, items: current.items.filter((item) => item.id !== newId) },
+          ),
+      };
     },
     [patch],
   );

@@ -9,6 +9,8 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { useToast } from '@/components/toast';
+import { unitPlural } from '@/lib/units';
 import { useTheme } from '@/hooks/use-theme';
 import { ReceiptReview } from '@/components/receipt-review';
 import { scanExpiry, scanItem, scanReceipt, type ReceiptLine, type ScanOutcome } from '@/lib/ai-scan';
@@ -40,6 +42,7 @@ export default function CameraScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t, items, addPurchase } = useInventory();
+  const toast = useToast();
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(MODES.includes(params.mode as Mode) ? (params.mode as Mode) : 'barcode');
   const [notice, setNotice] = useState<string | undefined>();
@@ -159,7 +162,16 @@ export default function CameraScreen() {
           setStage({ name: 'scan' });
         }}
         onSave={(purchase) => {
-          addPurchase(purchase);
+          const result = addPurchase(purchase);
+          toast.show({
+            message: t(result.merged ? 'toast.updated' : 'toast.added', {
+              name: result.name,
+              qty: result.quantity,
+              unit: unitPlural(t, result.unit).toLowerCase(),
+            }),
+            actionLabel: t('toast.undo'),
+            onAction: result.undo,
+          });
           close();
         }}
       />

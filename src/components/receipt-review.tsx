@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { useToast } from '@/components/toast';
 import { useTheme } from '@/hooks/use-theme';
 import { matchScore, type ReceiptLine } from '@/lib/ai-scan';
 import { useInventory } from '@/store/inventory';
@@ -19,6 +20,7 @@ interface Props {
 export function ReceiptReview({ lines, onDone, onRetry }: Props) {
   const theme = useTheme();
   const { t, items, addPurchase, freeSlotsLeft } = useInventory();
+  const toast = useToast();
 
   const rows = useMemo(
     () =>
@@ -41,6 +43,7 @@ export function ReceiptReview({ lines, onDone, onRetry }: Props) {
   function confirm() {
     let slots = freeSlotsLeft;
     let blocked = false;
+    const undos: (() => void)[] = [];
     rows.forEach(({ line, match }, i) => {
       if (!on[i]) return;
       // A line that matches an item you track never counts against the free limit.
@@ -51,7 +54,7 @@ export function ReceiptReview({ lines, onDone, onRetry }: Props) {
         }
         slots -= 1;
       }
-      addPurchase({
+      const result = addPurchase({
         name: match?.name ?? line.name,
         barcode: match?.barcode,
         category: match?.category ?? 'pantry',
@@ -60,7 +63,15 @@ export function ReceiptReview({ lines, onDone, onRetry }: Props) {
         level: 1,
         price: line.price,
       });
+      undos.push(result.undo);
     });
+    if (undos.length > 0) {
+      toast.show({
+        message: t('toast.receipt', { n: undos.length }),
+        actionLabel: t('toast.undo'),
+        onAction: () => undos.forEach((undo) => undo()),
+      });
+    }
     if (blocked) {
       onDone();
       router.push({ pathname: '/paywall', params: { reason: 'items' } });
