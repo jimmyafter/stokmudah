@@ -82,4 +82,5 @@ supabase         migrations and functions/scan (the deployed edge function)
 - **Units:** when adding an item choose Pack (default), Carton, Kg, Piece or Litre. Carton asks how many packs are in one carton and stocks the total in packs.
 - **Places:** besides Kitchen, Bathroom and Store room, you can add your own place (for example "Mom's house") from Add item or the item edit sheet. Added places can be renamed or removed with "Manage places"; items in a removed place move to Store room. They also work as Stock filters and as sections in the shopping list.
 - **Saved message:** after saving an item or confirming a receipt, a short message appears above the tab bar ("Fresh milk 1L added · 24 packs") with an Undo button. It disappears by itself after 4 seconds.
+- **Change the unit later:** the item edit sheet has a "Counted in" row, so an older item can be switched to Pieces (or any other unit).
 - **Counted by piece:** items counted in Pieces (for example a box of eggs) have no "how full" slider. The number is the whole story, so "Used it" and Count both show the same count (10 eggs, use one, 9).

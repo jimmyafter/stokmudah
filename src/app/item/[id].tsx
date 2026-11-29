@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
-import { isCountedWhole, unitPlural } from '@/lib/units';
+import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -24,7 +24,7 @@ import { formatDays, levelLabel } from '@/i18n';
 import { daysUntil, formatUserDate, toISODate, parseISODate, parseUserDate } from '@/lib/dates';
 import { unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
-import type { Category, Location } from '@/types';
+import type { Category, Location, Unit } from '@/types';
 
 const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
 
@@ -42,6 +42,7 @@ export default function ItemDetail() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<Category>('pantry');
   const [location, setLocation] = useState<Location>('kitchen');
+  const [unit, setUnit] = useState<Unit>('pack');
 
   if (!item) {
     return (
@@ -93,6 +94,7 @@ export default function ItemDetail() {
               setName(item.name);
               setCategory(item.category);
               setLocation(item.location);
+              setUnit(item.unit ?? 'pack');
               setEditing(true);
             }}
             style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', ...Shadow.card }}>
@@ -132,6 +134,14 @@ export default function ItemDetail() {
             {t('add.location')}
           </Text>
           <PlacePicker value={location} onChange={setLocation} />
+          <Text variant="label" color="textMuted">
+            {t('add.unit')}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {UNIT_CHOICES.filter((u) => u !== 'carton').map((u) => (
+              <Chip key={u} label={unitSingular(t, u)} selected={unit === u} onPress={() => setUnit(u as Unit)} />
+            ))}
+          </View>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
             <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setEditing(false)} />
             <Button
@@ -139,7 +149,14 @@ export default function ItemDetail() {
               style={{ flex: 1 }}
               disabled={!name.trim()}
               onPress={() => {
-                updateItem(item.id, { name: name.trim(), category, location });
+                updateItem(item.id, {
+                  name: name.trim(),
+                  category,
+                  location,
+                  unit,
+                  // Pieces have no half-full open pack, so reset it.
+                  ...(isCountedWhole(unit) ? { level: 1 } : {}),
+                });
                 setEditing(false);
               }}
             />
