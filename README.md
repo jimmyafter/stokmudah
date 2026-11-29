@@ -84,4 +84,4 @@ supabase         migrations and functions/scan (the deployed edge function)
 - **Saved message:** after saving an item or confirming a receipt, a short message appears above the tab bar ("Fresh milk 1L added · 24 packs") with an Undo button. It disappears by itself after 4 seconds.
 - **Change the unit later:** the item edit sheet has a "Counted in" row, so an older item can be switched to Pieces (or any other unit).
 - **Counted by piece:** items counted in Pieces (for example a box of eggs) have no "how full" slider. The number is the whole story, so "Used it" and Count both show the same count (10 eggs, use one, 9).
-- **Bought more:** the item sheet has a "Bought more" button. It asks only how many, the expiry date and the price, then adds a new batch (with Undo). "Add to list" is a small cart icon next to the edit pencil.
+- **Bought more:** the item sheet has a "Bought more" button next to Count now. It asks only how many, the expiry date and the price, then adds a new batch (with Undo). "Add to list" is a small cart icon next to the edit pencil.

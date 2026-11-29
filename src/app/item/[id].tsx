@@ -273,18 +273,17 @@ export default function ItemDetail() {
       </View>
 
       <View style={{ gap: 10 }}>
-        <Button label={t('buy.title')} onPress={() => setBuying(true)} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button
             label={t('item.countNow')}
-            small
-            variant="secondary"
             style={{ flex: 1 }}
             onPress={() => router.push({ pathname: '/count', params: { id: item.id } })}
           />
+          <Button label={t('buy.title')} variant="secondary" style={{ flex: 1 }} onPress={() => setBuying(true)} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button
             label={t('item.markUsed')}
-            small
             variant="secondary"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
@@ -292,7 +291,6 @@ export default function ItemDetail() {
           />
           <Button
             label={t('item.throwAway')}
-            small
             variant="danger"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
