@@ -26,10 +26,8 @@ export interface Item {
   location: Location;
   /** What one "pack" is counted in. Defaults to pack. */
   unit?: Unit;
-  /** Packs per carton when the item is bought by the carton. */
+  /** Units inside one carton or box when the item is bought that way. */
   perCarton?: number;
-  /** Pieces per box (for example eggs) when the item is bought by the box. */
-  perBox?: number;
   /** Total sealed and open packs on hand. */
   quantity: number;
   /** How full the open pack is: 0.1, 0.25, 0.5, 0.75 or 1. */

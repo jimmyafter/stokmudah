@@ -36,7 +36,6 @@ export interface NewPurchase {
   packs: number;
   unit?: Unit;
   perCarton?: number;
-  perBox?: number;
   level: number;
   expiry?: string;
   price?: number;
@@ -162,7 +161,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
                     level: item.quantity > 0 ? item.level : purchase.level,
                     unit: item.unit ?? purchase.unit,
                     perCarton: purchase.perCarton ?? item.perCarton,
-                    perBox: purchase.perBox ?? item.perBox,
                     price: purchase.price ?? item.price,
                     photo: item.photo ?? purchase.photo,
                     photoFull: item.photo ? item.photoFull : purchase.photoFull,
@@ -182,7 +180,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           level: purchase.level,
           unit: purchase.unit,
           perCarton: purchase.perCarton,
-          perBox: purchase.perBox,
           minStock: 0.3,
           usualQty: Math.max(1, purchase.packs),
           warnDays: purchase.category === 'fresh' ? 3 : 30,
