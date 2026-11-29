@@ -5,6 +5,11 @@ import type { Unit } from '@/types';
 export const UNIT_CHOICES = ['pack', 'carton', 'kg', 'piece', 'bottle', 'litre'] as const;
 export type UnitChoice = (typeof UNIT_CHOICES)[number];
 
+/** Things counted one by one (eggs, tins) have no "half full" state, so no open-pack level. */
+export function isCountedWhole(unit: Unit | undefined): boolean {
+  return unit === 'piece';
+}
+
 export function unitSingular(t: TFunction, unit: UnitChoice | undefined): string {
   return t(`unit.${unit ?? 'pack'}` as const);
 }

@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
-import { unitPlural } from '@/lib/units';
+import { isCountedWhole, unitPlural } from '@/lib/units';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -200,6 +200,7 @@ export default function ItemDetail() {
         <>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
+        {isCountedWhole(item.unit) ? null : (
         <Card style={{ flex: 1, padding: 12, gap: 2 }}>
           <Text variant="tiny" color="textMuted">
             {t('item.open')}
@@ -208,6 +209,7 @@ export default function ItemDetail() {
             {levelLabel(t, item.level)}
           </Text>
         </Card>
+        )}
         <Card style={{ flex: 1, padding: 12, gap: 2 }}>
           <Text variant="tiny" color="textMuted">
             {unitPlural(t, item.unit)}

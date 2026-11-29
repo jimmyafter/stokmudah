@@ -1,5 +1,5 @@
 import { placeName } from '@/lib/places';
-import { unitPlural } from '@/lib/units';
+import { isCountedWhole, unitPlural } from '@/lib/units';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -107,6 +107,8 @@ export default function CountScreen() {
     );
   }
 
+  const whole = isCountedWhole(current.unit);
+  const mode: Method = whole ? 'number' : method;
   const shownQuantity = quantity ?? current.quantity;
   const shownLevel = level ?? current.level;
   const estimate = unitsLeft(current);
@@ -119,7 +121,7 @@ export default function CountScreen() {
 
   function apply() {
     let next: { quantity: number; level: number };
-    if (method === 'number') {
+    if (mode === 'number') {
       next = { quantity: shownQuantity, level: current.level };
     } else {
       next = { quantity: shownQuantity, level: shownLevel };
@@ -128,7 +130,7 @@ export default function CountScreen() {
     // Only worth mentioning for items that do carry expiry dates.
     if (added > 0 && current.batches.some((b) => b.expiry)) setUndated((list) => [...list, { name: current.name, n: added }]);
     setUpdated((n) => n + 1);
-    const counted = next.quantity <= 0 ? 0 : Math.max(0, next.quantity - 1) + next.level;
+    const counted = unitsLeft({ ...current, ...next });
     if (estimate - counted > 0.5) {
       setDifferences((list) => [...list, { name: current.name, estimate, counted }]);
     }
@@ -164,19 +166,21 @@ export default function CountScreen() {
           {current.name}
         </Text>
         <Text variant="small" color="textMuted">
-          {method === 'level' ? t('count.howMuch') : t('count.howMany')}
+          {mode === 'level' ? t('count.howMuch') : t('count.howMany')}
         </Text>
         <Text weight={800} style={{ fontSize: 28, marginTop: 6 }}>
-          {method === 'level' ? levelLabel(t, shownLevel) : shownQuantity}
+          {mode === 'level' ? levelLabel(t, shownLevel) : shownQuantity}
         </Text>
       </Card>
 
+      {whole ? null : (
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Chip label={t('count.level')} selected={method === 'level'} onPress={() => setMethod('level')} />
-        <Chip label={t('count.number')} selected={method === 'number'} onPress={() => setMethod('number')} />
+        <Chip label={t('count.level')} selected={mode === 'level'} onPress={() => setMethod('level')} />
+        <Chip label={t('count.number')} selected={mode === 'number'} onPress={() => setMethod('number')} />
       </View>
+      )}
 
-      {method === 'level' ? (
+      {mode === 'level' ? (
         <View style={{ gap: 12 }}>
           <LevelSlider level={shownLevel} onChange={setLevel} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -186,7 +190,7 @@ export default function CountScreen() {
         </View>
       ) : null}
 
-      {method === 'number' ? (
+      {mode === 'number' ? (
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${unitPlural(t, current.unit)} −`} increaseLabel={`${unitPlural(t, current.unit)} +`} />
         </View>

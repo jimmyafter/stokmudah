@@ -5,7 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
-import { UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
+import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
@@ -275,6 +275,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         </View>
       ) : null}
 
+      {isCountedWhole(storedUnit) ? null : (
+        <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
         <Text variant="h3">{t('add.howFull')}</Text>
         <Text variant="small" weight={700} color="primaryDark">
@@ -282,6 +284,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         </Text>
       </View>
       <LevelSlider level={level} onChange={setLevel} />
+        </>
+      )}
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.category')}

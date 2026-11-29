@@ -1,4 +1,5 @@
 import type { Item, Status } from '@/types';
+import { isCountedWhole } from '@/lib/units';
 import { daysUntil } from '@/lib/dates';
 
 /** The five levels the slider snaps to. */
@@ -15,6 +16,7 @@ export function levelIndex(level: number): number {
 /** Sealed packs plus the fraction left in the open one. */
 export function unitsLeft(item: Item): number {
   if (item.quantity <= 0) return 0;
+  if (isCountedWhole(item.unit)) return item.quantity;
   return Math.max(0, item.quantity - 1) + item.level;
 }
 
