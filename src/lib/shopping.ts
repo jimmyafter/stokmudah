@@ -1,4 +1,5 @@
-import type { ExtraLine, Item, Language, Location } from '@/types';
+import type { ExtraLine, Item, Language, Location, Place } from '@/types';
+import { OTHER_PLACE, placeIds, placeLabel } from '@/lib/places';
 import { statusOf } from '@/lib/stock';
 
 export interface ListLine {
@@ -40,27 +41,25 @@ export function estimateTotal(lines: ListLine[]): number {
   return lines.reduce((sum, line) => sum + (line.estimate ?? 0), 0);
 }
 
-const SECTION_LABELS: Record<Language, Record<Location | 'other', string>> = {
-  en: { kitchen: 'Kitchen', bathroom: 'Bathroom', storeroom: 'Store room', other: 'Other' },
-  ms: { kitchen: 'Dapur', bathroom: 'Bilik air', storeroom: 'Stor', other: 'Lain-lain' },
-};
-
-const ORDER: (Location | 'other')[] = ['kitchen', 'bathroom', 'storeroom', 'other'];
-
-export function groupByLocation(lines: ListLine[]): { location: Location | 'other'; lines: ListLine[] }[] {
-  return ORDER.map((location) => ({
-    location,
-    lines: lines.filter((line) => line.location === location),
-  })).filter((group) => group.lines.length > 0);
+export function groupByLocation(lines: ListLine[], places: Place[]): { location: Location | 'other'; lines: ListLine[] }[] {
+  const order = [...placeIds(places), OTHER_PLACE];
+  const known = new Set(order);
+  return order
+    .map((location) => ({
+      location,
+      // A line whose place was removed lands in Other rather than disappearing.
+      lines: lines.filter((line) => (known.has(line.location) ? line.location === location : location === OTHER_PLACE)),
+    }))
+    .filter((group) => group.lines.length > 0);
 }
 
 /** Plain-text checklist for WhatsApp, in the user's language. */
-export function buildWhatsAppMessage(lines: ListLine[], language: Language, dateLabel: string): string {
+export function buildWhatsAppMessage(lines: ListLine[], language: Language, dateLabel: string, places: Place[]): string {
   const title = language === 'ms' ? 'Senarai beli-belah' : 'Shopping list';
   const estimateLabel = language === 'ms' ? 'Anggaran' : 'Estimate';
   const out: string[] = [`${title} (${dateLabel})`];
-  for (const group of groupByLocation(lines)) {
-    out.push('', SECTION_LABELS[language][group.location]);
+  for (const group of groupByLocation(lines, places)) {
+    out.push('', placeLabel(language, places, group.location));
     for (const line of group.lines) out.push(`- ${line.name} x${line.qty}`);
   }
   const total = estimateTotal(lines);
@@ -68,6 +67,6 @@ export function buildWhatsAppMessage(lines: ListLine[], language: Language, date
   return out.join('\n');
 }
 
-export function sectionLabel(location: Location | 'other', language: Language): string {
-  return SECTION_LABELS[language][location];
+export function sectionLabel(location: Location | 'other', language: Language, places: Place[]): string {
+  return placeLabel(language, places, location);
 }

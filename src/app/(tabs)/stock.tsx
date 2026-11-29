@@ -3,6 +3,7 @@ import { TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icons';
+import { placeIds, placeName } from '@/lib/places';
 import { ItemRow } from '@/components/item-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -14,11 +15,10 @@ import type { Location } from '@/types';
 
 type Filter = 'all' | Location | 'low' | 'expiring';
 
-const LOCATIONS: Location[] = ['kitchen', 'bathroom', 'storeroom'];
 
 export default function StockScreen() {
   const theme = useTheme();
-  const { items, t } = useInventory();
+  const { items, t, settings } = useInventory();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -71,10 +71,10 @@ export default function StockScreen() {
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={t('stock.all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
-        {LOCATIONS.map((location) => (
+        {placeIds(settings.places).map((location) => (
           <Chip
             key={location}
-            label={t(`loc.${location}` as const)}
+            label={placeName(t, settings.places, location)}
             selected={filter === location}
             onPress={() => setFilter(location)}
           />

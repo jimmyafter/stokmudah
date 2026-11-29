@@ -7,6 +7,8 @@ import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
 import { UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
+import { PlacePicker } from '@/components/place-picker';
+import { placeName } from '@/lib/places';
 import { PhotoTile } from '@/components/photo-tile';
 import { LevelSlider } from '@/components/level-slider';
 import { Screen } from '@/components/screen';
@@ -20,7 +22,6 @@ import { useInventory, type NewPurchase } from '@/store/inventory';
 import type { Category, Location } from '@/types';
 
 const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
-const LOCATIONS: Location[] = ['kitchen', 'bathroom', 'storeroom'];
 
 type ExpiryChoice = 'none' | '3d' | '1w' | '2w' | '1m' | '6m' | '1y';
 const EXPIRY: { id: ExpiryChoice; key: TKey }[] = [
@@ -63,7 +64,7 @@ interface AddItemFormProps {
 
 export function AddItemForm({ initialName, barcode, initialCategory, initialExpiry, photo, photoFull, banner, onSave, onCancel }: AddItemFormProps) {
   const theme = useTheme();
-  const { t, items, wouldExceedLimit } = useInventory();
+  const { t, items, settings, wouldExceedLimit } = useInventory();
   const [pickedBarcode, setPickedBarcode] = useState<string | undefined>();
   const [typed, setTyped] = useState(false);
   const [itemPhoto, setItemPhoto] = useState<string | undefined>(photo);
@@ -220,7 +221,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
                 {item.name}
               </Text>
               <Text variant="tiny" color="textMuted">
-                {t(`loc.${item.location}` as const)}
+                {placeName(t, settings.places, item.location)}
               </Text>
             </Pressable>
           ))}
@@ -294,11 +295,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.location')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {LOCATIONS.map((l) => (
-          <Chip key={l} label={t(`loc.${l}` as const)} selected={location === l} onPress={() => setLocation(l)} />
-        ))}
-      </View>
+      <PlacePicker value={location} onChange={setLocation} />
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.expiry')}

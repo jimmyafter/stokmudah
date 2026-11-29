@@ -45,7 +45,7 @@ export default function ShopScreen() {
   );
   const checked = lines.filter((line) => !excluded[line.id]);
   const total = estimateTotal(checked);
-  const groups = groupByLocation(lines);
+  const groups = groupByLocation(lines, settings.places);
   const payday = paydayDate(settings.paydayDay, today);
   const paydayLabel = payday.toLocaleDateString(language === 'ms' ? 'ms-MY' : 'en-MY', {
     day: 'numeric',
@@ -56,7 +56,7 @@ export default function ShopScreen() {
   const isSelected = (id: string) => selected[id] ?? true;
   const chosen = recipients.filter((r) => isSelected(r.id));
 
-  const message = () => buildWhatsAppMessage(checked, language, toISODate(addDays(today, 0)).slice(5).split('-').reverse().join('/'));
+  const message = () => buildWhatsAppMessage(checked, language, toISODate(addDays(today, 0)).slice(5).split('-').reverse().join('/'), settings.places);
 
   async function open(url: string) {
     try {
@@ -145,7 +145,7 @@ export default function ShopScreen() {
         groups.map((group) => (
           <View key={group.location} style={{ gap: 8, marginTop: 4 }}>
             <Text variant="label" color="textMuted">
-              {sectionLabel(group.location, language)}
+              {sectionLabel(group.location, language, settings.places)}
             </Text>
             {group.lines.map((line) => {
               const on = !excluded[line.id];

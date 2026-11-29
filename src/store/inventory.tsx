@@ -53,6 +53,11 @@ interface InventoryValue {
   t: TFunction;
   addPurchase: (purchase: NewPurchase) => void;
   updateItem: (id: string, patch: Partial<Item>) => void;
+  /** Adds a place and returns its id, or the id of an existing place with that name. */
+  addPlace: (name: string) => string | null;
+  renamePlace: (id: string, name: string) => void;
+  /** Removes a place. Its items move to the store room. */
+  removePlace: (id: string) => void;
   deleteItem: (id: string) => void;
   /** Take one pack out of stock (used up or thrown away), earliest expiry first. */
   removePack: (id: string) => void;
@@ -199,6 +204,41 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       patch((current) => ({
         ...current,
         items: current.items.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+      })),
+    [patch],
+  );
+
+  const addPlace = useCallback(
+    (name: string): string | null => {
+      const clean = name.trim().slice(0, 30);
+      if (!clean) return null;
+      const existing = state.settings.places.find((p) => p.name.toLowerCase() === clean.toLowerCase());
+      if (existing) return existing.id;
+      const id = `p_${makeId()}`;
+      patch((c) => ({ ...c, settings: { ...c.settings, places: [...c.settings.places, { id, name: clean }] } }));
+      return id;
+    },
+    [patch, state.settings.places],
+  );
+
+  const renamePlace = useCallback(
+    (id: string, name: string) => {
+      const clean = name.trim().slice(0, 30);
+      if (!clean) return;
+      patch((c) => ({
+        ...c,
+        settings: { ...c.settings, places: c.settings.places.map((p) => (p.id === id ? { ...p, name: clean } : p)) },
+      }));
+    },
+    [patch],
+  );
+
+  const removePlace = useCallback(
+    (id: string) =>
+      patch((c) => ({
+        ...c,
+        settings: { ...c.settings, places: c.settings.places.filter((p) => p.id !== id) },
+        items: c.items.map((item) => (item.location === id ? { ...item, location: 'storeroom' } : item)),
       })),
     [patch],
   );
@@ -350,6 +390,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       t,
       addPurchase,
       updateItem,
+      addPlace,
+      renamePlace,
+      removePlace,
       deleteItem,
       removePack,
       setLanguage,
@@ -370,7 +413,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
     }),
     [
-      ready, state, language, t, addPurchase, updateItem, deleteItem, removePack, setLanguage,
+      ready, state, language, t, addPurchase, updateItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
       toggleExcluded, resetDemo, clearAll, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],

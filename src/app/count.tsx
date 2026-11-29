@@ -1,3 +1,4 @@
+import { placeName } from '@/lib/places';
 import { unitPlural } from '@/lib/units';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -29,7 +30,7 @@ interface Difference {
 export default function CountScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { items, t, updateItem } = useInventory();
+  const { items, t, settings, updateItem } = useInventory();
 
   const queue = useMemo<Item[]>(() => {
     if (id) return items.filter((item) => item.id === id);
@@ -138,7 +139,7 @@ export default function CountScreen() {
       }>
       <Header title={t('count.title')} />
       <Text variant="small" weight={700} color="textMuted">
-        {t('count.progress', { current: index + 1, total: queue.length })} · {t(`loc.${current.location}` as const)}
+        {t('count.progress', { current: index + 1, total: queue.length })} · {placeName(t, settings.places, current.location)}
       </Text>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.track }}>
         <View

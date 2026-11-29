@@ -1,7 +1,14 @@
 export type Language = 'en' | 'ms';
 
 export type Category = 'fresh' | 'pantry' | 'household' | 'toiletries';
-export type Location = 'kitchen' | 'bathroom' | 'storeroom';
+/** A built-in place ('kitchen', 'bathroom', 'storeroom') or the id of a place the user added. */
+export type Location = string;
+
+/** A place the user added, such as "Mom's house". */
+export interface Place {
+  id: string;
+  name: string;
+}
 
 /** One purchase of an item. Each batch has its own expiry date. */
 export interface Batch {
@@ -66,6 +73,8 @@ export interface Settings {
   /** Day of the month salary arrives (1 to 31). */
   paydayDay: number;
   recipients: Recipient[];
+  /** Extra places the user added. */
+  places: Place[];
   reminders: Reminders;
 }
 

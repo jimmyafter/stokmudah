@@ -177,6 +177,7 @@ export const defaultSettings: Settings = {
   language: 'en',
   paydayDay: 25,
   recipients: sampleRecipients,
+  places: [],
   reminders: { expiry: true, low: true, weekly: false },
 };
 

@@ -5,6 +5,8 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
 import { unitPlural } from '@/lib/units';
+import { PlacePicker } from '@/components/place-picker';
+import { placeName } from '@/lib/places';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { deletePhotoFile } from '@/lib/photo';
 import { Button } from '@/components/button';
@@ -25,12 +27,11 @@ import { useInventory } from '@/store/inventory';
 import type { Category, Location } from '@/types';
 
 const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
-const LOCATIONS: Location[] = ['kitchen', 'bathroom', 'storeroom'];
 
 export default function ItemDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const { items, t, language, removePack, deleteItem, excluded, toggleExcluded, updateItem } = useInventory();
+  const { items, t, settings, language, removePack, deleteItem, excluded, toggleExcluded, updateItem } = useInventory();
   const statusLabel = useStatusLabel();
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
@@ -80,7 +81,7 @@ export default function ItemDetail() {
             {item.name}
           </Text>
           <Text variant="small" color="textMuted">
-            {t(`cat.${item.category}` as const)} · {t(`loc.${item.location}` as const)}
+            {t(`cat.${item.category}` as const)} · {placeName(t, settings.places, item.location)}
           </Text>
           <Pill label={label} tone={tone} />
         </View>
@@ -130,11 +131,7 @@ export default function ItemDetail() {
           <Text variant="label" color="textMuted">
             {t('add.location')}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {LOCATIONS.map((l) => (
-              <Chip key={l} label={t(`loc.${l}` as const)} selected={location === l} onPress={() => setLocation(l)} />
-            ))}
-          </View>
+          <PlacePicker value={location} onChange={setLocation} />
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
             <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setEditing(false)} />
             <Button
