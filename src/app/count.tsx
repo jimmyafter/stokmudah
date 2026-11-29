@@ -1,3 +1,4 @@
+import { unitPlural } from '@/lib/units';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
@@ -175,14 +176,14 @@ export default function CountScreen() {
           <LevelSlider level={shownLevel} onChange={setLevel} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text variant="h3">{t('count.howMany')}</Text>
-            <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${t('item.packs')} −`} increaseLabel={`${t('item.packs')} +`} />
+            <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${unitPlural(t, current.unit)} −`} increaseLabel={`${unitPlural(t, current.unit)} +`} />
           </View>
         </View>
       ) : null}
 
       {method === 'number' ? (
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${t('item.packs')} −`} increaseLabel={`${t('item.packs')} +`} />
+          <Stepper value={shownQuantity} onChange={setQuantity} decreaseLabel={`${unitPlural(t, current.unit)} −`} increaseLabel={`${unitPlural(t, current.unit)} +`} />
         </View>
       ) : null}
 

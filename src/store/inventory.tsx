@@ -12,7 +12,7 @@ import {
 import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@/data/sample';
 import { makeT, type TFunction } from '@/i18n';
 import { syncNotifications } from '@/lib/notifications';
-import type { Category, ExtraLine, Item, Language, Location, Reminders, Settings } from '@/types';
+import type { Category, ExtraLine, Item, Language, Location, Reminders, Settings, Unit } from '@/types';
 
 const STORAGE_KEY = 'stokmudah:v1';
 
@@ -32,7 +32,10 @@ export interface NewPurchase {
   barcode?: string;
   category: Category;
   location: Location;
+  /** Total in the item's unit (cartons are already multiplied out). */
   packs: number;
+  unit?: Unit;
+  perCarton?: number;
   level: number;
   expiry?: string;
   price?: number;
@@ -156,6 +159,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
                     ...item,
                     quantity: item.quantity + purchase.packs,
                     level: item.quantity > 0 ? item.level : purchase.level,
+                    unit: item.unit ?? purchase.unit,
+                    perCarton: purchase.perCarton ?? item.perCarton,
                     price: purchase.price ?? item.price,
                     photo: item.photo ?? purchase.photo,
                     photoFull: item.photo ? item.photoFull : purchase.photoFull,
@@ -173,6 +178,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           location: purchase.location,
           quantity: purchase.packs,
           level: purchase.level,
+          unit: purchase.unit,
+          perCarton: purchase.perCarton,
           minStock: 0.3,
           usualQty: Math.max(1, purchase.packs),
           warnDays: purchase.category === 'fresh' ? 3 : 30,

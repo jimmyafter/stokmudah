@@ -5,6 +5,8 @@ import { Pressable, TextInput, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
+import { UNIT_CHOICES, unitSingular, type UnitChoice } from '@/lib/units';
+import type { Unit } from '@/types';
 import { PhotoTile } from '@/components/photo-tile';
 import { LevelSlider } from '@/components/level-slider';
 import { Screen } from '@/components/screen';
@@ -67,7 +69,12 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const [itemPhoto, setItemPhoto] = useState<string | undefined>(photo);
   const [itemPhotoFull, setItemPhotoFull] = useState<string | undefined>(photoFull);
   const [name, setName] = useState(initialName);
-  const [packs, setPacks] = useState(1);
+  const [count, setCount] = useState(1);
+  const [unitChoice, setUnitChoice] = useState<UnitChoice>('pack');
+  const [perCarton, setPerCarton] = useState(12);
+  const byCarton = unitChoice === 'carton';
+  const packs = byCarton ? count * perCarton : count;
+  const storedUnit: Unit = unitChoice === 'carton' ? 'pack' : unitChoice;
   const [level, setLevel] = useState(1);
   const [category, setCategory] = useState<Category>(initialCategory ?? 'pantry');
   const [location, setLocation] = useState<Location>('kitchen');
@@ -108,6 +115,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       category,
       location,
       packs,
+      unit: storedUnit,
+      perCarton: byCarton ? perCarton : undefined,
       level,
       photo: itemPhoto,
       photoFull: itemPhotoFull,
@@ -188,6 +197,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
                 setCategory(item.category);
                 setLocation(item.location);
                 setPickedBarcode(item.barcode);
+                setUnitChoice(item.unit ?? 'pack');
+                if (item.perCarton) setPerCarton(item.perCarton);
                 if (item.price !== undefined) setPrice(item.price.toFixed(2));
                 setTyped(false);
               }}
@@ -213,16 +224,45 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         </View>
       ) : null}
 
+      <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
+        {t('add.unit')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {UNIT_CHOICES.map((u) => (
+          <Chip key={u} label={unitSingular(t, u)} selected={unitChoice === u} onPress={() => setUnitChoice(u)} />
+        ))}
+      </View>
+
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-        <Text variant="h3">{t('add.packs')}</Text>
+        <Text variant="h3">{t('add.howMany')}</Text>
         <Stepper
-          value={packs}
+          value={count}
           min={1}
-          onChange={setPacks}
-          decreaseLabel={`${t('add.packs')} −`}
-          increaseLabel={`${t('add.packs')} +`}
+          onChange={setCount}
+          decreaseLabel={`${t('add.howMany')} −`}
+          increaseLabel={`${t('add.howMany')} +`}
         />
       </View>
+
+      {byCarton ? (
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="h3" style={{ flex: 1 }}>
+              {t('add.perCarton')}
+            </Text>
+            <Stepper
+              value={perCarton}
+              min={1}
+              onChange={setPerCarton}
+              decreaseLabel={`${t('add.perCarton')} −`}
+              increaseLabel={`${t('add.perCarton')} +`}
+            />
+          </View>
+          <Text variant="small" weight={700} color="primaryDark">
+            {t('add.cartonTotal', { n: count, total: packs })}
+          </Text>
+        </View>
+      ) : null}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
         <Text variant="h3">{t('add.howFull')}</Text>
@@ -282,7 +322,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       />
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
-        {t('add.price')}
+        {t('add.pricePer', { unit: unitSingular(t, unitChoice === 'carton' ? 'pack' : unitChoice).toLowerCase() })}
       </Text>
       <TextInput
         value={price}
@@ -290,7 +330,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         keyboardType="decimal-pad"
         placeholder="0.00"
         placeholderTextColor={theme.textMuted}
-        accessibilityLabel={t('add.price')}
+        accessibilityLabel={t('add.pricePer', { unit: unitSingular(t, unitChoice === 'carton' ? 'pack' : unitChoice).toLowerCase() })}
         style={{
           minHeight: 48,
           paddingHorizontal: 14,

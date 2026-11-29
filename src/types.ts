@@ -14,6 +14,9 @@ export interface Batch {
   store?: string;
 }
 
+/** What an item is counted in. */
+export type Unit = 'pack' | 'piece' | 'kg' | 'litre';
+
 export interface Item {
   id: string;
   name: string;
@@ -21,6 +24,10 @@ export interface Item {
   barcode?: string;
   category: Category;
   location: Location;
+  /** What one "pack" is counted in. Defaults to pack. */
+  unit?: Unit;
+  /** Packs per carton when the item is bought by the carton. */
+  perCarton?: number;
   /** Total sealed and open packs on hand. */
   quantity: number;
   /** How full the open pack is: 0.1, 0.25, 0.5, 0.75 or 1. */

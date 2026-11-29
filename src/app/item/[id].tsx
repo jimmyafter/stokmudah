@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
+import { unitPlural } from '@/lib/units';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { deletePhotoFile } from '@/lib/photo';
 import { Button } from '@/components/button';
@@ -151,13 +152,13 @@ export default function ItemDetail() {
         <View style={{ gap: 12 }}>
           <Text variant="h2">{t('batch.edit')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="h3">{t('item.packs')}</Text>
+            <Text variant="h3">{unitPlural(t, item.unit)}</Text>
             <Stepper
               value={batchQty}
               min={1}
               onChange={setBatchQty}
-              decreaseLabel={`${t('item.packs')} −`}
-              increaseLabel={`${t('item.packs')} +`}
+              decreaseLabel={`${unitPlural(t, item.unit)} −`}
+              increaseLabel={`${unitPlural(t, item.unit)} +`}
             />
           </View>
           <Text variant="label" color="textMuted">
@@ -212,7 +213,7 @@ export default function ItemDetail() {
         </Card>
         <Card style={{ flex: 1, padding: 12, gap: 2 }}>
           <Text variant="tiny" color="textMuted">
-            {t('item.packs')}
+            {unitPlural(t, item.unit)}
           </Text>
           <Text weight={800} style={{ fontSize: 18 }}>
             {item.quantity}
@@ -282,7 +283,7 @@ export default function ItemDetail() {
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
               <View style={{ flex: 1 }}>
                 <Text variant="h3">
-                  {batch.quantity} × {t('item.packs')}
+                  {batch.quantity} × {unitPlural(t, item.unit)}
                 </Text>
                 <Text variant="small" color="textMuted">
                   {batch.expiry
