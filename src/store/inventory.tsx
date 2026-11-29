@@ -66,6 +66,12 @@ interface InventoryValue {
   t: TFunction;
   addPurchase: (purchase: NewPurchase) => PurchaseResult;
   updateItem: (id: string, patch: Partial<Item>) => void;
+  /**
+   * Sets what a count found and keeps the batches in step with it. Fewer packs than the batches
+   * add up to: the soonest-expiring batches shrink first. More: the extra becomes a new batch
+   * with no expiry date. Returns how many undated packs were added (0 if none).
+   */
+  countItem: (id: string, quantity: number, level: number) => number;
   /** Adds a place and returns its id, or the id of an existing place with that name. */
   addPlace: (name: string) => string | null;
   renamePlace: (id: string, name: string) => void;
@@ -251,6 +257,44 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const countItem = useCallback(
+    (id: string, quantity: number, level: number): number => {
+      const before = stateRef.current.items.find((item) => item.id === id);
+      if (!before) return 0;
+      const target = Math.max(0, quantity);
+      const inBatches = before.batches.reduce((sum, b) => sum + b.quantity, 0);
+      const added = Math.max(0, target - inBatches);
+      patch((current) => ({
+        ...current,
+        items: current.items.map((item) => {
+          if (item.id !== id) return item;
+          const today = toISODate(new Date());
+          const have = item.batches.reduce((sum, b) => sum + b.quantity, 0);
+          let batches = item.batches;
+          if (target < have) {
+            let remove = have - target;
+            const order = [...item.batches].sort((a, b) => (a.expiry ?? '9999-12-31').localeCompare(b.expiry ?? '9999-12-31'));
+            const cut = new Map<string, number>();
+            for (const b of order) {
+              if (remove <= 0) break;
+              const take = Math.min(b.quantity, remove);
+              cut.set(b.id, take);
+              remove -= take;
+            }
+            batches = item.batches
+              .map((b) => (cut.has(b.id) ? { ...b, quantity: b.quantity - (cut.get(b.id) ?? 0), updatedAt: today } : b))
+              .filter((b) => b.quantity > 0);
+          } else if (target > have) {
+            batches = [...item.batches, { id: makeId(), quantity: target - have, updatedAt: today }];
+          }
+          return { ...item, quantity: target, level, batches };
+        }),
+      }));
+      return added;
+    },
+    [patch],
+  );
+
   const addPlace = useCallback(
     (name: string): string | null => {
       const clean = name.trim().slice(0, 30);
@@ -433,6 +477,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       t,
       addPurchase,
       updateItem,
+      countItem,
       addPlace,
       renamePlace,
       removePlace,
@@ -456,7 +501,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
     }),
     [
-      ready, state, language, t, addPurchase, updateItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
+      ready, state, language, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
       toggleExcluded, resetDemo, clearAll, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],

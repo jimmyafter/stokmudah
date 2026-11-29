@@ -29,7 +29,7 @@ interface Difference {
 export default function CountScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { items, t, settings, updateItem } = useInventory();
+  const { items, t, settings, countItem } = useInventory();
 
   const queue = useMemo<Item[]>(() => {
     if (id) return items.filter((item) => item.id === id);
@@ -44,6 +44,8 @@ export default function CountScreen() {
   const [level, setLevel] = useState<number | null>(null);
   const [differences, setDifferences] = useState<Difference[]>([]);
   const [updated, setUpdated] = useState(0);
+  /** Items where the count found more packs than the batches knew about. */
+  const [undated, setUndated] = useState<{ name: string; n: number }[]>([]);
 
   const current = queue[index];
   const finished = index >= queue.length;
@@ -68,6 +70,24 @@ export default function CountScreen() {
         <Text variant="body" color="textMuted">
           {t('count.summaryBody', { n: updated })}
         </Text>
+        {undated.length > 0 ? (
+          <>
+            <Text variant="h2" style={{ marginTop: 8 }}>
+              {t('count.undatedTitle')}
+            </Text>
+            <Text variant="small" color="textMuted">
+              {t('count.undatedBody')}
+            </Text>
+            {undated.map((u) => (
+              <Card key={u.name} style={{ paddingVertical: 10 }}>
+                <Text variant="h3">{u.name}</Text>
+                <Text variant="small" color="textMuted">
+                  {t('count.undatedLine', { n: u.n })}
+                </Text>
+              </Card>
+            ))}
+          </>
+        ) : null}
         {differences.length > 0 ? (
           <>
             <Text variant="h2" style={{ marginTop: 8 }}>
@@ -104,7 +124,9 @@ export default function CountScreen() {
     } else {
       next = { quantity: shownQuantity, level: shownLevel };
     }
-    updateItem(current.id, next);
+    const added = countItem(current.id, next.quantity, next.level);
+    // Only worth mentioning for items that do carry expiry dates.
+    if (added > 0 && current.batches.some((b) => b.expiry)) setUndated((list) => [...list, { name: current.name, n: added }]);
     setUpdated((n) => n + 1);
     const counted = next.quantity <= 0 ? 0 : Math.max(0, next.quantity - 1) + next.level;
     if (estimate - counted > 0.5) {

@@ -18,7 +18,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an emulator. Check types w
 - **Home:** stock health ring, "use first" list, quick actions.
 - **Stock:** search, filter by place, item detail with batches and expiry dates.
 - **Add item (centre camera button):** scans a barcode, looks it up on Open Food Facts, then you confirm packs, how full it is, category, place, expiry and price. If the barcode is unknown you type the name once. Adding the same item again creates a new batch.
-- **Count stock:** level slider or exact number, one item at a time, with a summary of items used faster than expected.
+- **Count stock:** level slider or exact number, one item at a time. The batches are kept in step with the count (soonest-expiring batches shrink first; extra packs become a batch with no expiry date, listed in the summary). The summary also lists items used faster than expected.
 - **Shopping list:** built from items that are low or about to expire, plus anything you add. Send it on WhatsApp to up to 3 saved contacts, or to a group through the WhatsApp picker.
 - **Settings:** language, payday, WhatsApp contacts, reminder switches.
 - **Insights:** spending charts using **sample figures** (real spending needs receipt scanning).
