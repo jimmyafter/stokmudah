@@ -89,6 +89,7 @@ export const ms: Record<TKey, string> = {
   'date.placeholder': 'HH/BB/TTTT',
   'date.invalid': 'Tarikh itu tidak wujud. Guna hari/bulan/tahun.',
   'add.typeDate': 'Atau taip tarikh',
+  'batch.updated': 'Dikemas kini {date}',
   'batch.hint': 'Ketik kelompok untuk tukar tarikh atau bilangan pek.',
   'batch.edit': 'Ubah kelompok',
   'batch.remove': 'Buang kelompok',

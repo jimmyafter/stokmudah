@@ -87,6 +87,7 @@ export const en = {
   'date.placeholder': 'DD/MM/YYYY',
   'date.invalid': 'That date does not exist. Use day/month/year.',
   'add.typeDate': 'Or type the date',
+  'batch.updated': 'Last updated {date}',
   'batch.hint': 'Tap a batch to change its date or packs.',
   'batch.edit': 'Edit batch',
   'batch.remove': 'Remove batch',

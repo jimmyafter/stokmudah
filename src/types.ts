@@ -19,6 +19,8 @@ export interface Batch {
   expiry?: string;
   price?: number;
   store?: string;
+  /** ISO date (YYYY-MM-DD) this batch was added or last changed. Older batches have none. */
+  updatedAt?: string;
 }
 
 /** What an item is counted in. */

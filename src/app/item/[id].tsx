@@ -21,7 +21,7 @@ import { Text } from '@/components/text';
 import { fontFor, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDays, levelLabel } from '@/i18n';
-import { daysUntil, formatUserDate, parseISODate, parseUserDate } from '@/lib/dates';
+import { daysUntil, formatUserDate, toISODate, parseISODate, parseUserDate } from '@/lib/dates';
 import { unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Category, Location } from '@/types';
@@ -174,7 +174,7 @@ export default function ItemDetail() {
                 const old = item.batches.find((b) => b.id === batchId);
                 if (!old) return setBatchId(null);
                 updateItem(item.id, {
-                  batches: item.batches.map((b) => (b.id === batchId ? { ...b, quantity: batchQty, expiry } : b)),
+                  batches: item.batches.map((b) => (b.id === batchId ? { ...b, quantity: batchQty, expiry, updatedAt: toISODate(new Date()) } : b)),
                   quantity: Math.max(0, item.quantity - old.quantity + batchQty),
                 });
                 setBatchId(null);
@@ -289,6 +289,13 @@ export default function ItemDetail() {
                       })
                     : t('item.noExpiry')}
                 </Text>
+                {batch.updatedAt ? (
+                  <Text variant="tiny" color="textMuted">
+                    {t('batch.updated', {
+                      date: parseISODate(batch.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                    })}
+                  </Text>
+                ) : null}
               </View>
               {days !== null ? (
                 <Pill label={formatDays(t, days)} tone={days < 0 ? 'red' : days <= item.warnDays ? 'red' : 'green'} />

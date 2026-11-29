@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@/data/sample';
+import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { syncNotifications } from '@/lib/notifications';
 import type { Category, ExtraLine, Item, Language, Location, Reminders, Settings, Unit } from '@/types';
@@ -175,6 +176,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           quantity: purchase.packs,
           expiry: purchase.expiry,
           price: purchase.price,
+          updatedAt: toISODate(new Date()),
         };
         if (match) {
           return {
@@ -301,7 +303,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             .sort((a, b) => (a.expiry ?? '9999-12-31').localeCompare(b.expiry ?? '9999-12-31'));
           const target = order[0];
           const batches = item.batches
-            .map((b) => (target && b.id === target.id ? { ...b, quantity: b.quantity - 1 } : b))
+            .map((b) => (target && b.id === target.id ? { ...b, quantity: b.quantity - 1, updatedAt: toISODate(new Date()) } : b))
             .filter((b) => b.quantity > 0);
           const quantity = item.quantity - 1;
           return { ...item, quantity, level: quantity > 0 ? 1 : item.level, batches };
