@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import LottieView from 'lottie-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -86,7 +87,13 @@ export default function HomeScreen() {
       ) : null}
 
       {items.length === 0 ? (
-        <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+        <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
+          <LottieView
+            source={require('../../../assets/animations/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 180, height: 180 }}
+          />
           <Text variant="h2">{t('home.emptyTitle')}</Text>
           <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
             {t('home.emptyBody')}
