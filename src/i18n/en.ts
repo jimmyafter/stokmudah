@@ -56,6 +56,7 @@ export const en = {
   'home.viewList': 'View list',
   'home.useFirst': 'Use first',
   'home.seeAll': 'See all',
+  'home.addFirst': 'Add your first item',
   'home.justBought': 'Just bought',
   'home.countStock': 'Count stock',
   'home.emptyTitle': 'Nothing here yet',

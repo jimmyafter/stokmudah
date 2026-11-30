@@ -92,7 +92,7 @@ export default function HomeScreen() {
             source={require('../../../assets/animations/empty-box.json')}
             autoPlay
             loop
-            style={{ width: 180, height: 180 }}
+            style={{ width: 240, height: 240 }}
           />
           <Text variant="h2">{t('home.emptyTitle')}</Text>
           <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
@@ -147,19 +147,28 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
+      {items.length === 0 ? (
         <Button
-          label={t('home.justBought')}
-          style={{ flex: 1 }}
-          onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
+          label={t('home.addFirst')}
+          icon={<Icon name="plus" color={theme.onPrimary} size={22} />}
+          style={{ marginTop: 6 }}
+          onPress={() => router.push('/camera')}
         />
-        <Button
-          label={t('home.countStock')}
-          variant="secondary"
-          style={{ flex: 1 }}
-          onPress={() => router.push('/count')}
-        />
-      </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
+          <Button
+            label={t('home.justBought')}
+            style={{ flex: 1 }}
+            onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
+          />
+          <Button
+            label={t('home.countStock')}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={() => router.push('/count')}
+          />
+        </View>
+      )}
     </Screen>
   );
 }
