@@ -448,12 +448,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(
-    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, usage: [] })),
+    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, usage: [], celebrated: true })),
     [patch],
   );
 
   const clearAll = useCallback(
-    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [] })),
+    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [], celebrated: false })),
     [patch],
   );
 
@@ -468,6 +468,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         extras: [],
         excluded: {},
         usage: [],
+        celebrated: options.withDemo,
         settings: {
           ...c.settings,
           language: options.language,
