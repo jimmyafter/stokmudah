@@ -91,7 +91,7 @@ export default function ItemDetail() {
           <Pill label={label} tone={tone} />
         </View>
         {!editing && !buying && !batchId ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ gap: 8 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={onList ? t('item.addedToList') : t('item.addToList')}
