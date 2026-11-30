@@ -43,7 +43,7 @@ export default function Celebrate() {
         <LottieView
           source={require('../../assets/animations/mascot-jump.json')}
           autoPlay={motion}
-          loop={false}
+          loop
           progress={motion ? undefined : 0.9}
           style={{ width: 280, height: 280 }}
         />
