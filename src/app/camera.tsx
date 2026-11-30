@@ -41,7 +41,7 @@ type Mode = (typeof MODES)[number];
 export default function CameraScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { t, items, addPurchase } = useInventory();
+  const { t, items, addPurchase, celebrated, markCelebrated } = useInventory();
   const toast = useToast();
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(MODES.includes(params.mode as Mode) ? (params.mode as Mode) : 'barcode');
@@ -163,6 +163,12 @@ export default function CameraScreen() {
         }}
         onSave={(purchase) => {
           const result = addPurchase(purchase);
+          // The second item saved for the first time gets a celebration instead of a toast.
+          if (!celebrated && !result.merged && items.length + 1 >= 2) {
+            markCelebrated();
+            router.replace('/celebrate');
+            return;
+          }
           toast.show({
             message: t(result.merged ? 'toast.updated' : 'toast.added', {
               name: result.name,

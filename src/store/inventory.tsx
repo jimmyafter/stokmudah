@@ -28,6 +28,8 @@ interface Persisted {
   plan: 'free' | 'premium';
   /** Packs taken out of stock, newest last. Feeds the weekly-use chart. */
   usage: UsageEvent[];
+  /** True once the "first two items" celebration has been shown. */
+  celebrated: boolean;
 }
 
 /** What the add-item form produces. Merged into an existing item when it matches. */
@@ -65,6 +67,8 @@ interface InventoryValue {
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
   usage: UsageEvent[];
+  celebrated: boolean;
+  markCelebrated: () => void;
   language: Language;
   t: TFunction;
   addPurchase: (purchase: NewPurchase) => PurchaseResult;
@@ -116,7 +120,7 @@ function logUsage(usage: UsageEvent[], itemId: string, qty: number, kind: UsageK
 }
 
 function seed(): Persisted {
-  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [] };
+  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [], celebrated: false };
 }
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
@@ -139,6 +143,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             onboarded: saved.onboarded ?? true,
             plan: saved.plan ?? 'free',
             usage: saved.usage ?? [],
+            // People who already have items never see the first-items celebration.
+            celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 2,
           });
         }
       } catch {
@@ -375,6 +381,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const markCelebrated = useCallback(() => patch((c) => ({ ...c, celebrated: true })), [patch]);
+
   const setLanguage = useCallback(
     (language: Language) => patch((c) => ({ ...c, settings: { ...c.settings, language } })),
     [patch],
@@ -494,6 +502,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       extras: state.extras,
       excluded: state.excluded,
       usage: state.usage,
+      celebrated: state.celebrated,
+      markCelebrated,
       language,
       t,
       addPurchase,
@@ -522,7 +532,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
     }),
     [
-      ready, state, language, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
+      ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
       toggleExcluded, resetDemo, clearAll, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
