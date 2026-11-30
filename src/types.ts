@@ -87,3 +87,17 @@ export interface ExtraLine {
 }
 
 export type Status = 'expired' | 'expiring' | 'low' | 'fine';
+
+export type UsageKind = 'used' | 'thrown';
+
+/** One or more packs taken out of stock on a given day. */
+export interface UsageEvent {
+  itemId: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  qty: number;
+  kind: UsageKind;
+}
+
+/** How many days of usage history are kept. */
+export const USAGE_KEEP_DAYS = 120;

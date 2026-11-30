@@ -6,6 +6,7 @@ import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
 import { BuyMore } from '@/components/buy-more';
+import { WeeklyUse } from '@/components/weekly-use';
 import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
@@ -294,7 +295,7 @@ export default function ItemDetail() {
             variant="danger"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
-            onPress={() => removePack(item.id)}
+            onPress={() => removePack(item.id, 'thrown')}
           />
         </View>
       </View>
@@ -346,6 +347,8 @@ export default function ItemDetail() {
           );
         })}
       </View>
+
+      <WeeklyUse item={item} />
 
       {item.price !== undefined ? (
         <Text variant="small" color="textMuted">

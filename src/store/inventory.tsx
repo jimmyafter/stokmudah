@@ -14,7 +14,7 @@ import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@
 import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { syncNotifications } from '@/lib/notifications';
-import type { Category, ExtraLine, Item, Language, Location, Reminders, Settings, Unit } from '@/types';
+import { USAGE_KEEP_DAYS, type Category, type ExtraLine, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
 const STORAGE_KEY = 'stokmudah:v1';
 
@@ -26,6 +26,8 @@ interface Persisted {
   /** False until the first-run screens are finished. */
   onboarded: boolean;
   plan: 'free' | 'premium';
+  /** Packs taken out of stock, newest last. Feeds the weekly-use chart. */
+  usage: UsageEvent[];
 }
 
 /** What the add-item form produces. Merged into an existing item when it matches. */
@@ -62,6 +64,7 @@ interface InventoryValue {
   settings: Settings;
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
+  usage: UsageEvent[];
   language: Language;
   t: TFunction;
   addPurchase: (purchase: NewPurchase) => PurchaseResult;
@@ -78,8 +81,8 @@ interface InventoryValue {
   /** Removes a place. Its items move to the store room. */
   removePlace: (id: string) => void;
   deleteItem: (id: string) => void;
-  /** Take one pack out of stock (used up or thrown away), earliest expiry first. */
-  removePack: (id: string) => void;
+  /** Take one pack out of stock, earliest expiry first. Logged as used or thrown away. */
+  removePack: (id: string, kind?: UsageKind) => void;
   setLanguage: (language: Language) => void;
   setPayday: (day: number) => void;
   setReminder: (key: keyof Reminders, value: boolean) => void;
@@ -106,8 +109,14 @@ function makeId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Appends a usage event and drops anything older than the history we keep. */
+function logUsage(usage: UsageEvent[], itemId: string, qty: number, kind: UsageKind): UsageEvent[] {
+  const cutoff = toISODate(new Date(Date.now() - USAGE_KEEP_DAYS * 86400000));
+  return [...usage.filter((e) => e.date >= cutoff), { itemId, date: toISODate(new Date()), qty, kind }];
+}
+
 function seed(): Persisted {
-  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free' };
+  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [] };
 }
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
@@ -129,6 +138,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             // People who already used the app before onboarding existed skip it.
             onboarded: saved.onboarded ?? true,
             plan: saved.plan ?? 'free',
+            usage: saved.usage ?? [],
           });
         }
       } catch {
@@ -264,8 +274,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       const target = Math.max(0, quantity);
       const inBatches = before.batches.reduce((sum, b) => sum + b.quantity, 0);
       const added = Math.max(0, target - inBatches);
+      const used = Math.max(0, inBatches - target);
       patch((current) => ({
         ...current,
+        usage: used > 0 ? logUsage(current.usage, id, used, 'used') : current.usage,
         items: current.items.map((item) => {
           if (item.id !== id) return item;
           const today = toISODate(new Date());
@@ -332,14 +344,21 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const deleteItem = useCallback(
     (id: string) =>
-      patch((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) })),
+      patch((current) => ({
+        ...current,
+        items: current.items.filter((item) => item.id !== id),
+        usage: current.usage.filter((e) => e.itemId !== id),
+      })),
     [patch],
   );
 
   const removePack = useCallback(
-    (id: string) =>
+    (id: string, kind: UsageKind = 'used') =>
       patch((current) => ({
         ...current,
+        usage: current.items.some((i) => i.id === id && i.quantity > 0)
+          ? logUsage(current.usage, id, 1, kind)
+          : current.usage,
         items: current.items.map((item) => {
           if (item.id !== id || item.quantity <= 0) return item;
           const order = [...item.batches]
@@ -421,12 +440,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(
-    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {} })),
+    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, usage: [] })),
     [patch],
   );
 
   const clearAll = useCallback(
-    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {} })),
+    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [] })),
     [patch],
   );
 
@@ -440,6 +459,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         items: options.withDemo ? sampleItems() : [],
         extras: [],
         excluded: {},
+        usage: [],
         settings: {
           ...c.settings,
           language: options.language,
@@ -473,6 +493,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       settings: state.settings,
       extras: state.extras,
       excluded: state.excluded,
+      usage: state.usage,
       language,
       t,
       addPurchase,
