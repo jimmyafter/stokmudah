@@ -13,11 +13,9 @@ interface ScreenProps {
   footer?: ReactNode;
   /** Set false inside a bottom sheet, which has no status bar above it. */
   insetTop?: boolean;
-  /** Keep the first child pinned at the top while the rest scrolls. */
-  stickyFirst?: boolean;
 }
 
-export function Screen({ children, scroll = true, insetBottom = false, contentStyle, footer, insetTop = true, stickyFirst = false }: ScreenProps) {
+export function Screen({ children, scroll = true, insetBottom = false, contentStyle, footer, insetTop = true }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const padding: ViewStyle = {
@@ -36,7 +34,6 @@ export function Screen({ children, scroll = true, insetBottom = false, contentSt
           contentContainerStyle={[padding, contentStyle]}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
-          stickyHeaderIndices={stickyFirst ? [0] : undefined}
           showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>

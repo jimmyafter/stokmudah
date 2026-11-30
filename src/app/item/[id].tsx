@@ -69,9 +69,8 @@ export default function ItemDetail() {
     <Screen
       insetBottom
       insetTop={false}
-      stickyFirst
-      contentStyle={{ paddingTop: 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: theme.bg, paddingTop: 28, paddingBottom: 10 }}>
+      contentStyle={{ paddingTop: 28 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <PhotoTile
           name={item.name}
           photo={item.photo}
