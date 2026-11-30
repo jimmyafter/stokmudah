@@ -1,12 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import LottieView from 'lottie-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Confetti } from '@/components/confetti';
-import { Icon } from '@/components/icons';
 import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useInventory } from '@/store/inventory';
@@ -16,7 +16,6 @@ export default function Celebrate() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useInventory();
-  const pop = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(0)).current;
   const [motion, setMotion] = useState(true);
 
@@ -26,37 +25,28 @@ export default function Celebrate() {
       if (!live) return;
       setMotion(!reduced);
       if (reduced) {
-        pop.setValue(1);
         rise.setValue(1);
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Animated.sequence([
-        Animated.spring(pop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
-        Animated.timing(rise, { toValue: 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      ]).start();
+      Animated.timing(rise, { toValue: 1, delay: 500, duration: 400, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     });
     return () => {
       live = false;
     };
-  }, [pop, rise]);
+  }, [rise]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }}>
       {motion ? <Confetti /> : null}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 18 }}>
-        <Animated.View
-          style={{
-            width: 132,
-            height: 132,
-            borderRadius: 66,
-            backgroundColor: theme.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            transform: [{ scale: pop }],
-          }}>
-          <Icon name="check" color={theme.onPrimary} size={64} />
-        </Animated.View>
+        <LottieView
+          source={require('../../assets/animations/mascot-jump.json')}
+          autoPlay={motion}
+          loop={false}
+          progress={motion ? undefined : 0.9}
+          style={{ width: 280, height: 280 }}
+        />
         <Animated.View
           style={{
             alignItems: 'center',
