@@ -33,7 +33,7 @@ interface Persisted {
   celebrated: boolean;
   /** ISO time of the last backup the user made. */
   lastBackupAt?: string;
-  /** When the backup reminder card was last dismissed. */
+  /** Set when the user dismisses the Home backup reminder. It never comes back after that. */
   backupNudgeSnoozedAt?: string;
 }
 
@@ -113,7 +113,7 @@ interface InventoryValue {
   clearAll: () => void;
   lastBackupAt?: string;
   backupNudgeSnoozedAt?: string;
-  snoozeBackupNudge: () => void;
+  dismissBackupNudge: () => void;
   /** The data that goes into a backup file. */
   getBackupData: () => BackupData;
   markBackedUp: () => void;
@@ -485,7 +485,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const markBackedUp = useCallback(() => patch((c) => ({ ...c, lastBackupAt: new Date().toISOString() })), [patch]);
 
-  const snoozeBackupNudge = useCallback(
+  const dismissBackupNudge = useCallback(
     () => patch((c) => ({ ...c, backupNudgeSnoozedAt: new Date().toISOString() })),
     [patch],
   );
@@ -607,7 +607,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       clearAll,
       lastBackupAt: state.lastBackupAt,
       backupNudgeSnoozedAt: state.backupNudgeSnoozedAt,
-      snoozeBackupNudge,
+      dismissBackupNudge,
       getBackupData,
       markBackedUp,
       restoreBackup,
@@ -621,7 +621,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
-      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, state.backupNudgeSnoozedAt, snoozeBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
+      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
 

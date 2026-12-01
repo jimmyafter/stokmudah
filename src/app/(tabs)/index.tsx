@@ -29,7 +29,7 @@ function Dot({ color }: { color: string }) {
 
 export default function HomeScreen() {
   const theme = useTheme();
-  const { items, t, language, settings, lastBackupAt, backupNudgeSnoozedAt, snoozeBackupNudge } = useInventory();
+  const { items, t, language, settings, lastBackupAt, backupNudgeSnoozedAt, dismissBackupNudge } = useInventory();
   const [motion, setMotion] = useState(true);
   useEffect(() => {
     let live = true;
@@ -108,16 +108,37 @@ export default function HomeScreen() {
       ) : null}
 
       {backupDue(items.length, lastBackupAt, backupNudgeSnoozedAt) ? (
-        <Card tone="amber" style={{ gap: 10 }}>
-          <Text variant="h3" style={{ color: theme.amberText }}>{t('backup.nudgeTitle')}</Text>
-          <Text variant="small" style={{ color: theme.amberText }}>
-            {lastBackupAt ? t('backup.nudgeOld') : t('backup.nudgeNever')}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label={t('backup.backupNow')} small style={{ flex: 1 }} onPress={() => router.push('/settings')} />
-            <Button label={t('backup.later')} variant="ghost" small onPress={snoozeBackupNudge} />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            backgroundColor: theme.amberSoft,
+            borderRadius: 20,
+            paddingVertical: 10,
+            paddingLeft: 14,
+            paddingRight: 6,
+          }}>
+          <View style={{ flex: 1 }}>
+            <Text variant="small" weight={800} style={{ color: theme.amberText }}>{t('backup.nudgeTitle')}</Text>
+            <Text variant="tiny" style={{ color: theme.amberText }}>{t('backup.nudgeHint')}</Text>
           </View>
-        </Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('backup.backupShort')}
+            onPress={() => router.push('/settings')}
+            style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: theme.primary, justifyContent: 'center' }}>
+            <Text variant="small" weight={800} style={{ color: theme.onPrimary }}>{t('backup.backupShort')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('backup.dismiss')}
+            onPress={dismissBackupNudge}
+            hitSlop={8}
+            style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="close" color={theme.amberText} size={18} />
+          </Pressable>
+        </View>
       ) : null}
 
       {items.length === 0 ? (
