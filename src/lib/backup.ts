@@ -49,7 +49,7 @@ export async function shareBackup(data: BackupData): Promise<boolean> {
   const file = new File(Paths.cache, backupFileName());
   if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(buildBackup(data)));
+  await file.write(JSON.stringify(buildBackup(data)));
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
@@ -89,6 +89,16 @@ export function validateBackup(raw: unknown): { ok: true; backup: BackupFile } |
   };
 }
 
+/** Read a picked file as text. Falls back to fetch when the file API cannot open the location. */
+async function readText(uri: string): Promise<string> {
+  try {
+    return await new File(uri).text();
+  } catch {
+    const response = await fetch(uri);
+    return await response.text();
+  }
+}
+
 /** Let the user choose a backup file and read it. Nothing is changed until they confirm. */
 export async function pickBackup(): Promise<PickResult> {
   try {
@@ -98,7 +108,7 @@ export async function pickBackup(): Promise<PickResult> {
     });
     if (picked.canceled || !picked.assets[0]) return { ok: false, reason: 'cancelled' };
     const asset = picked.assets[0];
-    const text = await new File(asset.uri).text();
+    const text = (await readText(asset.uri)).replace(/^\uFEFF/, '');
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
