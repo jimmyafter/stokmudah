@@ -15,7 +15,9 @@ export type IconName =
   | 'check'
   | 'calendar'
   | 'trash'
-  | 'edit';
+  | 'edit'
+  | 'chevron-up'
+  | 'chevron-down';
 
 interface IconProps {
   name: IconName;
@@ -70,6 +72,10 @@ function glyph(name: IconName) {
           <Circle cx="12" cy="13" r="4" />
         </>
       );
+    case 'chevron-up':
+      return <Path d="M6 15l6-6 6 6" />;
+    case 'chevron-down':
+      return <Path d="M6 9l6 6 6-6" />;
     case 'back':
       return <Path d="M15 5l-7 7 7 7" />;
     case 'close':
