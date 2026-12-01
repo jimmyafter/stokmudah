@@ -15,7 +15,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an emulator. Check types w
 
 ## What works today
 
-- **Home:** stock health ring, "use first" list, quick actions. With no items yet it shows a larger animated empty box above "Nothing here yet" and a single "Add your first item" button (plus icon) instead of Just bought and Count stock.
+- **Home:** stock health ring, "use first" list and a Just bought button (receipt scan). While nothing is close to expiring, a potato character animation fills the space below the button and the text says low and expiring items will show up soon; once "use first" items appear, the character goes away. Count lives in the item sheet. With no items yet it shows a larger animated empty box above "Nothing here yet" and a single "Add your first item" button (plus icon) instead of Just bought and Count stock.
 - **Stock:** search, filter by place, item detail with batches and expiry dates.
 - **Add item (centre camera button):** scans a barcode, looks it up on Open Food Facts, then you confirm packs, how full it is, category, place, expiry and price. If the barcode is unknown you type the name once. Adding the same item again creates a new batch.
 - **Count stock:** level slider or exact number, one item at a time. The batches are kept in step with the count (soonest-expiring batches shrink first; extra packs become a batch with no expiry date, listed in the summary). The summary also lists items used faster than expected.

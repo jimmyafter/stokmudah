@@ -63,7 +63,7 @@ export const ms: Record<TKey, string> = {
   'home.countStock': 'Kira stok',
   'home.emptyTitle': 'Belum ada apa-apa',
   'home.emptyBody': 'Tekan butang kamera untuk imbas barang pertama anda.',
-  'home.nothingExpiring': 'Tiada yang hampir tamat tempoh. Bagus.',
+  'home.nothingExpiring': 'Barang yang hampir habis atau hampir tamat tempoh akan dipaparkan di sini nanti. Teruskan menambah barang!',
 
   'stock.title': 'Stok saya',
   'stock.count': '{n} barang',

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -28,6 +29,14 @@ function Dot({ color }: { color: string }) {
 export default function HomeScreen() {
   const theme = useTheme();
   const { items, t, language, settings } = useInventory();
+  const [motion, setMotion] = useState(true);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => live && setMotion(!reduced));
+    return () => {
+      live = false;
+    };
+  }, []);
   const now = new Date();
   const counts = healthCounts(items, now);
   const soon = useFirst(items, 3, now);
@@ -157,19 +166,24 @@ export default function HomeScreen() {
           onPress={() => router.push('/camera')}
         />
       ) : (
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
+        <>
           <Button
             label={t('home.justBought')}
-            style={{ flex: 1 }}
+            style={{ marginTop: 6 }}
             onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
           />
-          <Button
-            label={t('home.countStock')}
-            variant="secondary"
-            style={{ flex: 1 }}
-            onPress={() => router.push('/count')}
-          />
-        </View>
+          {soon.length === 0 ? (
+            <View style={{ alignItems: 'center' }}>
+              <LottieView
+                source={require('../../../assets/animations/potato.json')}
+                autoPlay={motion}
+                loop
+                progress={motion ? undefined : 0}
+                style={{ width: 280, height: 280 }}
+              />
+            </View>
+          ) : null}
+        </>
       )}
     </Screen>
   );
