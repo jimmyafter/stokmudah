@@ -80,21 +80,30 @@ export default function HomeScreen() {
         <View style={{ backgroundColor: theme.deep, borderRadius: 28, padding: 20, gap: 6, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', right: -34, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
           <View style={{ position: 'absolute', right: 30, bottom: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.06)' }} />
-          <Text variant="h2" style={{ color: theme.onDeep }}>
-            {t('home.listReady')}
-          </Text>
-          <Text variant="small" style={{ color: theme.onDeep, opacity: 0.85 }}>
-            {t('home.listMeta', { n: listLines.length, total: Math.round(estimateTotal(listLines)) })}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('home.viewList')}
-            onPress={() => router.push('/shop')}
-            style={{ marginTop: 8, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#DFF5E8', justifyContent: 'center' }}>
-            <Text variant="small" weight={800} style={{ color: '#1F5C4B' }}>
-              {t('home.viewList')}
+          <LottieView
+            source={require('../../../assets/animations/shopping-buddy.json')}
+            autoPlay={motion}
+            loop
+            progress={motion ? undefined : 0}
+            style={{ position: 'absolute', pointerEvents: 'none', right: -54, top: '50%', marginTop: -130, width: 260, height: 260 }}
+          />
+          <View style={{ gap: 6, maxWidth: '64%' }}>
+            <Text variant="h2" style={{ color: theme.onDeep }}>
+              {t('home.listReady')}
             </Text>
-          </Pressable>
+            <Text variant="small" style={{ color: theme.onDeep, opacity: 0.85 }}>
+              {t('home.listMeta', { n: listLines.length, total: Math.round(estimateTotal(listLines)) })}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.viewList')}
+              onPress={() => router.push('/shop')}
+              style={{ marginTop: 8, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#DFF5E8', justifyContent: 'center' }}>
+              <Text variant="small" weight={800} style={{ color: '#1F5C4B' }}>
+                {t('home.viewList')}
+              </Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
