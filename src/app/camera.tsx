@@ -13,7 +13,7 @@ import { useToast } from '@/components/toast';
 import { unitPlural } from '@/lib/units';
 import { useTheme } from '@/hooks/use-theme';
 import { ReceiptReview } from '@/components/receipt-review';
-import { scanExpiry, scanItem, scanReceipt, type ReceiptLine, type ScanOutcome } from '@/lib/ai-scan';
+import { scanItem, scanReceipt, type ReceiptLine, type ScanOutcome } from '@/lib/ai-scan';
 import { lookupBarcode, type LookupResult } from '@/lib/product-lookup';
 import type { Category } from '@/types';
 import { useInventory } from '@/store/inventory';
@@ -35,7 +35,7 @@ type Stage =
       notice?: string;
     };
 
-const MODES = ['barcode', 'item', 'expiry', 'receipt'] as const;
+const MODES = ['barcode', 'item', 'receipt'] as const;
 type Mode = (typeof MODES)[number];
 
 export default function CameraScreen() {
@@ -109,17 +109,6 @@ export default function CameraScreen() {
         photoFull: r.photoFull,
         lookup: found ? 'ai' : 'none',
         notice: found ? (r.data.expiry ? t('camera.aiFoundExpiry') : t('camera.aiFound')) : t('camera.aiNothing'),
-      });
-    } else if (mode === 'expiry') {
-      const r = await scanExpiry(uri);
-      if (!r.ok) { setStage({ name: 'scan' }); setNotice(reasonText(r.reason)); return; }
-      const ok = !!r.data.date && r.data.confidence >= 0.3;
-      setStage({
-        name: 'form',
-        initialName: '',
-        lookup: 'none',
-        expiry: ok ? r.data.date : undefined,
-        notice: ok ? t('camera.aiFound') : t('camera.aiNoDate'),
       });
     } else {
       const r = await scanReceipt(uri);
@@ -284,9 +273,7 @@ export default function CameraScreen() {
                   ? t('camera.scanHint')
                   : mode === 'item'
                     ? t('camera.snapItem')
-                    : mode === 'expiry'
-                      ? t('camera.snapExpiry')
-                      : t('camera.snapReceipt')}
+                    : t('camera.snapReceipt')}
           </Text>
         </View>
         {notice ? (

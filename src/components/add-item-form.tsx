@@ -288,20 +288,6 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       )}
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
-        {t('add.category')}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {CATEGORIES.map((c) => (
-          <Chip key={c} label={t(`cat.${c}` as const)} selected={category === c} onPress={() => setCategory(c)} />
-        ))}
-      </View>
-
-      <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
-        {t('add.location')}
-      </Text>
-      <PlacePicker value={location} onChange={setLocation} />
-
-      <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.expiry')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -331,6 +317,20 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           if (parseUserDate(value)) setExpiry('manual');
         }}
       />
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
+        {t('add.category')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {CATEGORIES.map((c) => (
+          <Chip key={c} label={t(`cat.${c}` as const)} selected={category === c} onPress={() => setCategory(c)} />
+        ))}
+      </View>
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
+        {t('add.location')}
+      </Text>
+      <PlacePicker value={location} onChange={setLocation} />
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.pricePer', { unit: unitSingular(t, byCarton ? inner : unitChoice).toLowerCase() })}
