@@ -9,12 +9,15 @@ import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { Header } from '@/components/header';
 import { Screen } from '@/components/screen';
+import { RestoreSheet } from '@/components/restore-sheet';
 import { Stepper } from '@/components/stepper';
 import { Text } from '@/components/text';
+import { useToast } from '@/components/toast';
 import { FREE_ITEM_LIMIT, FREE_SCAN_LIMIT, MAX_RECIPIENTS, PREMIUM_SCAN_LIMIT } from '@/data/sample';
 import { getScanUsage } from '@/lib/scan-usage';
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { pickBackup, shareBackup, type BackupFile } from '@/lib/backup';
 import { isPlausiblePhone } from '@/lib/whatsapp';
 import { useInventory } from '@/store/inventory';
 import type { Reminders } from '@/types';
@@ -68,7 +71,55 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const {
     t, settings, items, setLanguage, setPayday, setReminder, addRecipient, removeRecipient, resetDemo, clearAll, plan,
+    lastBackupAt, getBackupData, markBackedUp, restoreBackup,
   } = useInventory();
+  const toast = useToast();
+  const [picked, setPicked] = useState<{ backup: BackupFile; fileName: string; bytes: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function backUpNow() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = getBackupData();
+      const shared = await shareBackup(data);
+      if (!shared) {
+        Alert.alert(t('backup.noShare'));
+        return;
+      }
+      markBackedUp();
+      toast.show({ message: t('backup.ready', { n: data.items.length }) });
+    } catch {
+      Alert.alert(t('backup.err.unreadable'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseBackup() {
+    if (busy) return;
+    setBusy(true);
+    const result = await pickBackup();
+    setBusy(false);
+    if (result.ok) setPicked({ backup: result.backup, fileName: result.fileName, bytes: result.bytes });
+    else if (result.reason !== 'cancelled') Alert.alert(t(`backup.err.${result.reason}` as const));
+  }
+
+  function doRestore(mode: 'replace' | 'merge') {
+    if (!picked) return;
+    const added = restoreBackup(picked.backup.data, mode);
+    setPicked(null);
+    toast.show({ message: added === 0 ? t('backup.restoredNone') : t('backup.restored', { n: added }) });
+  }
+
+  function lastBackupLabel(): string {
+    if (!lastBackupAt) return t('backup.never');
+    const when = new Date(lastBackupAt);
+    const locale = settings.language === 'ms' ? 'ms-MY' : 'en-GB';
+    const time = when.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+    if (when.toDateString() === new Date().toDateString()) return t('backup.today', { time });
+    return when.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
   const [scans, setScans] = useState<{ used: number; limit: number } | null>(null);
   useEffect(() => {
     getScanUsage().then((usage) =>
@@ -275,6 +326,27 @@ export default function SettingsScreen() {
       </Text>
 
       <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
+        {t('settings.backup')}
+      </Text>
+      <Card style={{ gap: 14 }}>
+        <View>
+          <Text variant="h3">{t('backup.title')}</Text>
+          <Text variant="small" color="textMuted">{t('backup.sub')}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text variant="small" color="textMuted">{t('backup.last')}</Text>
+          <View style={{ backgroundColor: lastBackupAt ? theme.primarySoft : theme.amberSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
+            <Text variant="tiny" weight={800} style={{ color: lastBackupAt ? theme.primaryDark : theme.amberText }}>
+              {lastBackupLabel()}
+            </Text>
+          </View>
+        </View>
+        <Button label={t('backup.backupNow')} onPress={backUpNow} disabled={busy} />
+        <Button label={t('backup.restore')} variant="secondary" onPress={chooseBackup} disabled={busy} />
+        <Text variant="tiny" color="textMuted">{t('backup.hint')}</Text>
+      </Card>
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
         {t('settings.data')}
       </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -292,6 +364,13 @@ export default function SettingsScreen() {
           }
         />
       </View>
+      <RestoreSheet
+        backup={picked?.backup ?? null}
+        fileName={picked?.fileName ?? ''}
+        bytes={picked?.bytes ?? 0}
+        onClose={() => setPicked(null)}
+        onRestore={doRestore}
+      />
     </Screen>
   );
 }

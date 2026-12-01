@@ -13,6 +13,7 @@ import {
 import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@/data/sample';
 import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
+import { type BackupData } from '@/lib/backup';
 import { syncNotifications } from '@/lib/notifications';
 import { USAGE_KEEP_DAYS, type Category, type ExtraLine, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
@@ -30,6 +31,8 @@ interface Persisted {
   usage: UsageEvent[];
   /** True once the "first two items" celebration has been shown. */
   celebrated: boolean;
+  /** ISO time of the last backup the user made. */
+  lastBackupAt?: string;
 }
 
 /** What the add-item form produces. Merged into an existing item when it matches. */
@@ -106,6 +109,12 @@ interface InventoryValue {
   setPlan: (plan: 'free' | 'premium') => void;
   completeOnboarding: (options: { language: Language; paydayDay: number; name: string }) => void;
   clearAll: () => void;
+  lastBackupAt?: string;
+  /** The data that goes into a backup file. */
+  getBackupData: () => BackupData;
+  markBackedUp: () => void;
+  /** Put a backup into the app. Replace swaps everything; merge only adds what is missing. Returns items added. */
+  restoreBackup: (data: BackupData, mode: 'replace' | 'merge') => number;
 }
 
 const InventoryContext = createContext<InventoryValue | null>(null);
@@ -146,6 +155,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             usage: saved.usage ?? [],
             // People who already have items never see the first-items celebration.
             celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 2,
+            lastBackupAt: saved.lastBackupAt,
           });
         }
       } catch {
@@ -463,6 +473,58 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const getBackupData = useCallback((): BackupData => {
+    const c = stateRef.current;
+    return { items: c.items, settings: c.settings, extras: c.extras, excluded: c.excluded, usage: c.usage };
+  }, []);
+
+  const markBackedUp = useCallback(() => patch((c) => ({ ...c, lastBackupAt: new Date().toISOString() })), [patch]);
+
+  const restoreBackup = useCallback(
+    (data: BackupData, mode: 'replace' | 'merge'): number => {
+      const current = stateRef.current;
+      if (mode === 'replace') {
+        patch((c) => ({
+          ...c,
+          items: data.items,
+          settings: { ...defaultSettings, ...data.settings },
+          extras: data.extras,
+          excluded: data.excluded,
+          usage: data.usage,
+          onboarded: true,
+          celebrated: true,
+        }));
+        return data.items.length;
+      }
+      const have = new Set(current.items.map((i) => i.name.trim().toLowerCase()));
+      const haveCodes = new Set(current.items.map((i) => i.barcode).filter(Boolean));
+      const haveIds = new Set(current.items.map((i) => i.id));
+      const added = data.items.filter(
+        (i) => !haveIds.has(i.id) && !have.has(i.name.trim().toLowerCase()) && !(i.barcode && haveCodes.has(i.barcode)),
+      );
+      const addedIds = new Set(added.map((i) => i.id));
+      patch((c) => {
+        const places = [...c.settings.places];
+        for (const place of data.settings.places ?? []) if (!places.some((p) => p.id === place.id)) places.push(place);
+        const recipients = [...c.settings.recipients];
+        for (const r of data.settings.recipients ?? []) if (!recipients.some((x) => x.phone === r.phone)) recipients.push(r);
+        const extras = [...c.extras];
+        for (const e of data.extras) if (!extras.some((x) => x.name.trim().toLowerCase() === e.name.trim().toLowerCase())) extras.push(e);
+        return {
+          ...c,
+          items: [...c.items, ...added],
+          settings: { ...c.settings, places, recipients, name: c.settings.name || data.settings.name || '' },
+          extras,
+          excluded: { ...data.excluded, ...c.excluded },
+          usage: [...c.usage, ...data.usage.filter((e) => addedIds.has(e.itemId))],
+          onboarded: true,
+        };
+      });
+      return added.length;
+    },
+    [patch],
+  );
+
   const setPlan = useCallback((plan: 'free' | 'premium') => patch((c) => ({ ...c, plan })), [patch]);
 
   const completeOnboarding = useCallback(
@@ -533,6 +595,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       toggleExcluded,
       resetDemo,
       clearAll,
+      lastBackupAt: state.lastBackupAt,
+      getBackupData,
+      markBackedUp,
+      restoreBackup,
       onboarded: state.onboarded,
       plan: state.plan,
       freeSlotsLeft,
@@ -543,7 +609,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
-      toggleExcluded, resetDemo, clearAll, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
+      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
 
