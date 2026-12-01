@@ -6,8 +6,8 @@ import { useTheme } from '@/hooks/use-theme';
 import type { HealthCounts } from '@/lib/stock';
 
 const SIZE = 96;
-const RADIUS = 38;
-const STROKE = 11;
+const RADIUS = 41;
+const STROKE = 9;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Ring of fine, low and expiring shares, with the healthy percentage in the middle. */
@@ -52,10 +52,10 @@ export function HealthRing({ counts, caption }: { counts: HealthCounts; caption:
         </G>
       </Svg>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Text weight={800} style={{ fontSize: 22, lineHeight: 24 }}>
+        <Text weight={800} style={{ fontSize: percent >= 100 ? 19 : 22, lineHeight: 24 }}>
           {percent}%
         </Text>
-        <Text variant="tiny" color="textMuted">
+        <Text variant="tiny" color="textMuted" numberOfLines={1} style={{ fontSize: 11, lineHeight: 14 }}>
           {caption}
         </Text>
       </View>
