@@ -85,7 +85,7 @@ export default function HomeScreen() {
             autoPlay={motion}
             loop
             progress={motion ? undefined : 0}
-            style={{ position: 'absolute', pointerEvents: 'none', right: -54, top: '50%', marginTop: -130, width: 260, height: 260 }}
+            style={{ position: 'absolute', pointerEvents: 'none', right: 14, top: '50%', marginTop: -91, width: 182, height: 182 }}
           />
           <View style={{ gap: 6, maxWidth: '64%' }}>
             <Text variant="h2" style={{ color: theme.onDeep }}>
