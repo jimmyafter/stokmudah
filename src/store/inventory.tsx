@@ -33,6 +33,8 @@ interface Persisted {
   celebrated: boolean;
   /** ISO time of the last backup the user made. */
   lastBackupAt?: string;
+  /** When the backup reminder card was last dismissed. */
+  backupNudgeSnoozedAt?: string;
 }
 
 /** What the add-item form produces. Merged into an existing item when it matches. */
@@ -110,6 +112,8 @@ interface InventoryValue {
   completeOnboarding: (options: { language: Language; paydayDay: number; name: string }) => void;
   clearAll: () => void;
   lastBackupAt?: string;
+  backupNudgeSnoozedAt?: string;
+  snoozeBackupNudge: () => void;
   /** The data that goes into a backup file. */
   getBackupData: () => BackupData;
   markBackedUp: () => void;
@@ -156,6 +160,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             // People who already have items never see the first-items celebration.
             celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 2,
             lastBackupAt: saved.lastBackupAt,
+            backupNudgeSnoozedAt: saved.backupNudgeSnoozedAt,
           });
         }
       } catch {
@@ -480,6 +485,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const markBackedUp = useCallback(() => patch((c) => ({ ...c, lastBackupAt: new Date().toISOString() })), [patch]);
 
+  const snoozeBackupNudge = useCallback(
+    () => patch((c) => ({ ...c, backupNudgeSnoozedAt: new Date().toISOString() })),
+    [patch],
+  );
+
   const restoreBackup = useCallback(
     (data: BackupData, mode: 'replace' | 'merge'): number => {
       const current = stateRef.current;
@@ -596,6 +606,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       resetDemo,
       clearAll,
       lastBackupAt: state.lastBackupAt,
+      backupNudgeSnoozedAt: state.backupNudgeSnoozedAt,
+      snoozeBackupNudge,
       getBackupData,
       markBackedUp,
       restoreBackup,
@@ -609,7 +621,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
-      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
+      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, state.backupNudgeSnoozedAt, snoozeBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
 

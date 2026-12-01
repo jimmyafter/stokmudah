@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { backupDue } from '@/lib/backup';
 import { Card } from '@/components/card';
 import { HealthRing } from '@/components/charts/health-ring';
 import { Icon } from '@/components/icons';
@@ -28,7 +29,7 @@ function Dot({ color }: { color: string }) {
 
 export default function HomeScreen() {
   const theme = useTheme();
-  const { items, t, language, settings } = useInventory();
+  const { items, t, language, settings, lastBackupAt, backupNudgeSnoozedAt, snoozeBackupNudge } = useInventory();
   const [motion, setMotion] = useState(true);
   useEffect(() => {
     let live = true;
@@ -95,6 +96,19 @@ export default function HomeScreen() {
             </Text>
           </Pressable>
         </View>
+      ) : null}
+
+      {backupDue(items.length, lastBackupAt, backupNudgeSnoozedAt) ? (
+        <Card tone="amber" style={{ gap: 10 }}>
+          <Text variant="h3" style={{ color: theme.amberText }}>{t('backup.nudgeTitle')}</Text>
+          <Text variant="small" style={{ color: theme.amberText }}>
+            {lastBackupAt ? t('backup.nudgeOld') : t('backup.nudgeNever')}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button label={t('backup.backupNow')} small style={{ flex: 1 }} onPress={() => router.push('/settings')} />
+            <Button label={t('backup.later')} variant="ghost" small onPress={snoozeBackupNudge} />
+          </View>
+        </Card>
       ) : null}
 
       {items.length === 0 ? (

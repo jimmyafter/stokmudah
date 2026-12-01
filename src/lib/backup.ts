@@ -122,3 +122,19 @@ export async function pickBackup(): Promise<PickResult> {
     return { ok: false, reason: 'unreadable' };
   }
 }
+
+const DAY = 86400000;
+/** Days without a backup before Home reminds the user. */
+export const BACKUP_REMIND_DAYS = 30;
+/** Items needed before a never-backed-up user is nudged. */
+const BACKUP_MIN_ITEMS = 5;
+/** Days the reminder stays hidden after "Later". */
+const BACKUP_SNOOZE_DAYS = 7;
+
+/** True when Home should show the backup reminder. */
+export function backupDue(itemCount: number, lastBackupAt?: string, snoozedAt?: string, now = Date.now()): boolean {
+  if (itemCount < BACKUP_MIN_ITEMS) return false;
+  if (snoozedAt && now - new Date(snoozedAt).getTime() < BACKUP_SNOOZE_DAYS * DAY) return false;
+  if (!lastBackupAt) return true;
+  return now - new Date(lastBackupAt).getTime() >= BACKUP_REMIND_DAYS * DAY;
+}

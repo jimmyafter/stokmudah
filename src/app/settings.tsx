@@ -357,8 +357,9 @@ export default function SettingsScreen() {
           small
           style={{ flex: 1 }}
           onPress={() =>
-            Alert.alert(t('settings.confirmClear'), undefined, [
+            Alert.alert(t('backup.firstTitle'), t('backup.firstBody'), [
               { text: t('common.cancel'), style: 'cancel' },
+              { text: t('backup.firstAction'), onPress: backUpNow },
               { text: t('settings.clearAll'), style: 'destructive', onPress: clearAll },
             ])
           }
