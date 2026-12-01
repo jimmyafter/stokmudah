@@ -242,13 +242,13 @@ export function OnboardingFlow({ replay = false }: { replay?: boolean }) {
 
         {step === 4 ? (
           <>
-            <ArtPanel height={340}>
+            <ArtPanel height={310}>
               <LottieView
                 source={require('../../assets/animations/mushroom.json')}
                 autoPlay={motion}
                 loop
                 progress={motion ? undefined : 0}
-                style={{ width: 520, height: 520 }}
+                style={{ width: 450, height: 450 }}
               />
             </ArtPanel>
             <Text variant="title" style={{ fontSize: 30, lineHeight: 36 }}>
