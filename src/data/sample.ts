@@ -175,6 +175,7 @@ export const sampleRecipients: Recipient[] = [
 
 export const defaultSettings: Settings = {
   language: 'en',
+  name: '',
   paydayDay: 25,
   recipients: sampleRecipients,
   places: [],

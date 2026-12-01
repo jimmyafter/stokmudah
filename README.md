@@ -25,7 +25,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an emulator. Check types w
 - **Settings:** language, payday, WhatsApp contacts, reminder switches.
 - **Insights:** spending charts using **sample figures** (real spending needs receipt scanning).
 
-Data is stored on the device with AsyncStorage. A fresh install starts with **demo items**; clear them in Settings.
+Data is stored on the device with AsyncStorage. A fresh install starts empty after onboarding (Settings still has "Reset to demo items" for looking around).
 
 ## Not built yet
 
@@ -37,7 +37,7 @@ Data is stored on the device with AsyncStorage. A fresh install starts with **de
 
 - **Free limits:** 40 tracked items (adding to an item you already track never counts) and 10 AI scans a month, enforced on the server. Premium is 150 scans a month and no item cap.
 - **Paywall:** opens when you hit the item cap or run out of scans, and from Settings, Plan. Prices shown are RM 79 a year and RM 9.90 a month. There is no billing yet: connect RevenueCat or the store billing in a development or store build, then call `setPlan('premium')` from the purchase result. In development builds the paywall has a "Preview Premium (testing only)" button. Note that the preview only lifts the item cap; the AI scan limit is set on the server in `profiles.plan`.
-- **Onboarding:** three screens on first launch (language, payday, demo or empty start). People who already had data skip it.
+- **Onboarding:** six screens on first launch: snap it and language, ways to add items (barcode, AI capture, receipt, manual), why expiry dates matter, payday, your name, and an all-set screen with a dancing Lottie character and confetti. Every screen after the first has a back arrow; Skip jumps straight home. It always ends on an empty Home. People who already had data skip it. The name you give is used in the Home greeting and can be changed in Settings.
 
 ## Item photos
 

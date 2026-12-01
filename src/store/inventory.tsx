@@ -88,6 +88,7 @@ interface InventoryValue {
   /** Take one pack out of stock, earliest expiry first. Logged as used or thrown away. */
   removePack: (id: string, kind?: UsageKind) => void;
   setLanguage: (language: Language) => void;
+  setName: (name: string) => void;
   setPayday: (day: number) => void;
   setReminder: (key: keyof Reminders, value: boolean) => void;
   addRecipient: (name: string, phone: string) => boolean;
@@ -103,7 +104,7 @@ interface InventoryValue {
   /** True when saving this purchase would create a new item beyond the free limit. */
   wouldExceedLimit: (purchase: { name: string; barcode?: string }) => boolean;
   setPlan: (plan: 'free' | 'premium') => void;
-  completeOnboarding: (options: { language: Language; paydayDay: number; withDemo: boolean }) => void;
+  completeOnboarding: (options: { language: Language; paydayDay: number; name: string }) => void;
   clearAll: () => void;
 }
 
@@ -383,6 +384,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const markCelebrated = useCallback(() => patch((c) => ({ ...c, celebrated: true })), [patch]);
 
+  const setName = useCallback(
+    (name: string) => patch((c) => ({ ...c, settings: { ...c.settings, name: name.trim().slice(0, 30) } })),
+    [patch],
+  );
+
   const setLanguage = useCallback(
     (language: Language) => patch((c) => ({ ...c, settings: { ...c.settings, language } })),
     [patch],
@@ -460,20 +466,21 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const setPlan = useCallback((plan: 'free' | 'premium') => patch((c) => ({ ...c, plan })), [patch]);
 
   const completeOnboarding = useCallback(
-    (options: { language: Language; paydayDay: number; withDemo: boolean }) =>
+    (options: { language: Language; paydayDay: number; name: string }) =>
       patch((c) => ({
         ...c,
         onboarded: true,
-        items: options.withDemo ? sampleItems() : [],
+        items: [],
         extras: [],
         excluded: {},
         usage: [],
-        celebrated: options.withDemo,
+        celebrated: false,
         settings: {
           ...c.settings,
           language: options.language,
           paydayDay: options.paydayDay,
-          recipients: options.withDemo ? c.settings.recipients : [],
+          name: options.name.trim().slice(0, 30),
+          recipients: [],
         },
       })),
     [patch],
@@ -516,6 +523,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       deleteItem,
       removePack,
       setLanguage,
+      setName,
       setPayday,
       setReminder,
       addRecipient,
@@ -533,7 +541,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
     }),
     [
-      ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage,
+      ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
       toggleExcluded, resetDemo, clearAll, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],

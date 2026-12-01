@@ -35,6 +35,35 @@ function Row({ title, hint, right }: { title: string; hint?: string; right: Reac
   );
 }
 
+/** The name used in the Home greeting. Saved when the field loses focus. */
+function NameField() {
+  const theme = useTheme();
+  const { settings, setName, t } = useInventory();
+  const [value, setValue] = useState(settings.name);
+  return (
+    <TextInput
+      value={value}
+      onChangeText={setValue}
+      onBlur={() => setName(value)}
+      onSubmitEditing={() => setName(value)}
+      placeholder={t('settings.namePlaceholder')}
+      placeholderTextColor={theme.textMuted}
+      maxLength={30}
+      returnKeyType="done"
+      accessibilityLabel={t('settings.name')}
+      style={{
+        minHeight: 52,
+        paddingHorizontal: 14,
+        borderRadius: 20,
+        backgroundColor: theme.surface,
+        color: theme.text,
+        fontFamily: fontFor(700),
+        fontSize: 16,
+      }}
+    />
+  );
+}
+
 export default function SettingsScreen() {
   const theme = useTheme();
   const {
@@ -85,6 +114,11 @@ export default function SettingsScreen() {
       <Header title={t('settings.title')} />
 
       <Text variant="label" color="textMuted">
+        {t('settings.name')}
+      </Text>
+      <NameField />
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
         {t('settings.language')}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>

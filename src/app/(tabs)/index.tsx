@@ -27,7 +27,7 @@ function Dot({ color }: { color: string }) {
 
 export default function HomeScreen() {
   const theme = useTheme();
-  const { items, t, language } = useInventory();
+  const { items, t, language, settings } = useInventory();
   const now = new Date();
   const counts = healthCounts(items, now);
   const soon = useFirst(items, 3, now);
@@ -45,7 +45,9 @@ export default function HomeScreen() {
           <Text variant="small" color="textMuted">
             {dateLabel}
           </Text>
-          <Text variant="title">{t(greetingKey(now.getHours()))}</Text>
+          <Text variant="title">
+            {settings.name ? `${t(greetingKey(now.getHours()))}, ${settings.name}` : t(greetingKey(now.getHours()))}
+          </Text>
         </View>
         <Pressable
           accessibilityRole="button"

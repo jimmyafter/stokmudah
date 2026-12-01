@@ -72,6 +72,8 @@ export interface Reminders {
 
 export interface Settings {
   language: Language;
+  /** What to call the user on Home. Empty until they tell us. */
+  name: string;
   /** Day of the month salary arrives (1 to 31). */
   paydayDay: number;
   recipients: Recipient[];
