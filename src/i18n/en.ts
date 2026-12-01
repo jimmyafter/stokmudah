@@ -252,6 +252,9 @@ export const en = {
 
   'onboard.title1': 'Snap it. Done.',
   'onboard.body1': 'Point your camera at a barcode or a product and StokMudah fills in the name for you. No typing.',
+  'settings.help': 'Help',
+  'settings.replayOnboarding': 'Replay onboarding',
+  'settings.replayOnboardingHint': 'Go through the welcome screens again. Your items stay as they are.',
   'settings.name': 'Your name',
   'settings.namePlaceholder': 'What should we call you?',
   'onboard.title2': 'Many ways to add items',

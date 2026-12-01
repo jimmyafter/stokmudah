@@ -254,6 +254,9 @@ export const ms: Record<TKey, string> = {
 
   'onboard.title1': 'Ambil gambar. Siap.',
   'onboard.body1': 'Halakan kamera pada kod bar atau produk dan StokMudah isi nama untuk anda. Tak perlu menaip.',
+  'settings.help': 'Bantuan',
+  'settings.replayOnboarding': 'Main semula pengenalan',
+  'settings.replayOnboardingHint': 'Lihat semula skrin alu-aluan. Barang anda kekal seperti sedia ada.',
   'settings.name': 'Nama anda',
   'settings.namePlaceholder': 'Apa kami patut panggil anda?',
   'onboard.title2': 'Banyak cara menambah barang',

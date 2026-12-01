@@ -267,6 +267,14 @@ export default function SettingsScreen() {
       </Pressable>
 
       <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
+        {t('settings.help')}
+      </Text>
+      <Button label={t('settings.replayOnboarding')} variant="secondary" onPress={() => router.push('/tour')} />
+      <Text variant="tiny" color="textMuted" style={{ marginTop: -4 }}>
+        {t('settings.replayOnboardingHint')}
+      </Text>
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
         {t('settings.data')}
       </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>

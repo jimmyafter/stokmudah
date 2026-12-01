@@ -151,19 +151,3 @@ export function PaydayArt({ day }: { day: number }) {
     </Svg>
   );
 }
-
-export function NameArt({ hello }: { hello: string }) {
-  return (
-    <Svg width={260} height={190} viewBox="0 0 260 210">
-      <Rect x={30} y={20} width={200} height={74} rx={24} fill="#FFFFFF" stroke={INK} strokeWidth={3} />
-      <Path d="M104 94l14 22 14-22z" fill="#FFFFFF" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <Rect x={100} y={90} width={36} height={8} fill="#FFFFFF" />
-      <SvgText x={130} y={66} textAnchor="middle" fontFamily={fontFor(800)} fontSize={22} fontWeight="800" fill={INK}>
-        {hello}
-      </SvgText>
-      <Circle cx={118} cy={150} r={22} fill={GREEN} stroke={INK} strokeWidth={3} />
-      <Path d="M70 202c0-26 22-42 48-42s48 16 48 42z" fill="#BFE3D6" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <Path d="M206 128l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill={AMBER} />
-    </Svg>
-  );
-}
