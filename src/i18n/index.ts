@@ -12,6 +12,11 @@ export function makeT(language: Language): TFunction {
   const dictionary = dictionaries[language];
   return (key, params) => {
     let text: string = dictionary[key] ?? en[key];
+    // A count of exactly 1 uses the "<key>.one" wording when there is one ("1 item", not "1 items").
+    if (params && params.n === 1) {
+      const singular = (dictionary as Record<string, string>)[`${key}.one`];
+      if (singular) text = singular;
+    }
     if (params) {
       for (const [name, value] of Object.entries(params)) {
         text = text.replace(`{${name}}`, String(value));
