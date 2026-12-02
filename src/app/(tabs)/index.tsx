@@ -173,14 +173,14 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('garden.open')}
               onPress={() => router.push('/garden')}
-              style={{ position: 'absolute', right: 40, top: '50%', marginTop: -62, width: 92, height: 124 }}
+              style={{ position: 'absolute', right: 26, top: '50%', marginTop: -56, width: 92, height: 124 }}
             />
             <LottieView
               source={require('../../../assets/animations/shopping-buddy.json')}
               autoPlay={motion}
               loop
               progress={motion ? undefined : 0}
-              style={{ position: 'absolute', pointerEvents: 'none', right: 14, top: '50%', marginTop: -91, width: 182, height: 182 }}
+              style={{ position: 'absolute', pointerEvents: 'none', right: -2, top: '50%', marginTop: -84, width: 182, height: 182 }}
             />
             <View style={{ position: 'absolute', right: 12, top: 12 }}>
               <Pressable
@@ -192,7 +192,7 @@ export default function HomeScreen() {
                 <Icon name="chevron-up" color={theme.onDeep} size={18} />
               </Pressable>
             </View>
-            <View style={{ gap: 6, maxWidth: '64%' }}>
+            <View style={{ gap: 6, maxWidth: '58%' }}>
               <Text variant="h2" style={{ color: theme.onDeep }}>
                 {t('home.listReady')}
               </Text>
