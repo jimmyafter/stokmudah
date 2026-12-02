@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -14,8 +15,9 @@ import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@
 import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { type BackupData } from '@/lib/backup';
+import { defaultGarden, plant as plantSeedFn, settle, water as waterFn } from '@/lib/garden';
 import { syncNotifications } from '@/lib/notifications';
-import { USAGE_KEEP_DAYS, type Category, type ExtraLine, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
+import { USAGE_KEEP_DAYS, type Category, type ExtraLine, type Garden, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
 const STORAGE_KEY = 'stokmudah:v1';
 
@@ -31,6 +33,8 @@ interface Persisted {
   usage: UsageEvent[];
   /** True once the "first two items" celebration has been shown. */
   celebrated: boolean;
+  /** The watering game. */
+  garden: Garden;
   /** ISO time of the last backup the user made. */
   lastBackupAt?: string;
   /** Set when the user dismisses the Home backup reminder. It never comes back after that. */
@@ -74,6 +78,14 @@ interface InventoryValue {
   usage: UsageEvent[];
   celebrated: boolean;
   markCelebrated: () => void;
+  garden: Garden;
+  /** Plant a new seed (first time, or after the last plant died or finished). */
+  plantSeed: () => void;
+  /** Water the plant for today. */
+  waterPlant: () => void;
+  /** Mark the plant dead if it went too long without water. Safe to call any time. */
+  settleGarden: () => void;
+  setGardenReminder: (on: boolean) => void;
   language: Language;
   t: TFunction;
   addPurchase: (purchase: NewPurchase) => PurchaseResult;
@@ -134,7 +146,7 @@ function logUsage(usage: UsageEvent[], itemId: string, qty: number, kind: UsageK
 }
 
 function seed(): Persisted {
-  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [], celebrated: false };
+  return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [], celebrated: false, garden: defaultGarden };
 }
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
@@ -159,6 +171,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             usage: saved.usage ?? [],
             // People who already have items never see the first-items celebration.
             celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 2,
+            garden: { ...defaultGarden, ...saved.garden },
             lastBackupAt: saved.lastBackupAt,
             backupNudgeSnoozedAt: saved.backupNudgeSnoozedAt,
           });
@@ -183,10 +196,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => {
-      syncNotifications(state.items, state.settings.reminders, makeT(state.settings.language));
+      syncNotifications(
+        state.items,
+        state.settings.reminders,
+        makeT(state.settings.language),
+        state.garden.status === 'growing' && state.garden.reminder,
+      );
     }, 800);
     return () => clearTimeout(timer);
-  }, [ready, state.items, state.settings.reminders, state.settings.language]);
+  }, [ready, state.items, state.settings.reminders, state.settings.language, state.garden.status, state.garden.reminder]);
 
   // The latest state, readable inside callbacks without making them change every render.
   const stateRef = useRef(state);
@@ -397,6 +415,32 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const today = () => toISODate(new Date());
+  const plantSeed = useCallback(() => patch((c) => ({ ...c, garden: plantSeedFn(c.garden, today()) })), [patch]);
+  const waterPlant = useCallback(() => patch((c) => ({ ...c, garden: waterFn(c.garden, today()) })), [patch]);
+  const settleGarden = useCallback(
+    () =>
+      patch((c) => {
+        const next = settle(c.garden, today());
+        return next === c.garden ? c : { ...c, garden: next };
+      }),
+    [patch],
+  );
+  const setGardenReminder = useCallback(
+    (on: boolean) => patch((c) => ({ ...c, garden: { ...c.garden, reminder: on } })),
+    [patch],
+  );
+
+  // A plant that went too long without water dies, even if the app was closed the whole time.
+  useEffect(() => {
+    if (!ready) return;
+    settleGarden();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') settleGarden();
+    });
+    return () => sub.remove();
+  }, [ready, settleGarden]);
+
   const markCelebrated = useCallback(() => patch((c) => ({ ...c, celebrated: true })), [patch]);
 
   const setName = useCallback(
@@ -474,13 +518,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const clearAll = useCallback(
-    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [], celebrated: false })),
+    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [], celebrated: false, garden: defaultGarden })),
     [patch],
   );
 
   const getBackupData = useCallback((): BackupData => {
     const c = stateRef.current;
-    return { items: c.items, settings: c.settings, extras: c.extras, excluded: c.excluded, usage: c.usage };
+    return { items: c.items, settings: c.settings, extras: c.extras, excluded: c.excluded, usage: c.usage, garden: c.garden };
   }, []);
 
   const markBackedUp = useCallback(() => patch((c) => ({ ...c, lastBackupAt: new Date().toISOString() })), [patch]);
@@ -501,6 +545,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           extras: data.extras,
           excluded: data.excluded,
           usage: data.usage,
+          garden: data.garden ? { ...defaultGarden, ...data.garden } : c.garden,
           onboarded: true,
           celebrated: true,
         }));
@@ -584,6 +629,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       usage: state.usage,
       celebrated: state.celebrated,
       markCelebrated,
+      garden: state.garden,
+      plantSeed,
+      waterPlant,
+      settleGarden,
+      setGardenReminder,
       language,
       t,
       addPurchase,
@@ -621,7 +671,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
-      toggleExcluded, resetDemo, clearAll, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
+      toggleExcluded, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
 

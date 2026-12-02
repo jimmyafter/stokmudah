@@ -103,3 +103,27 @@ export interface UsageEvent {
 
 /** How many days of usage history are kept. */
 export const USAGE_KEEP_DAYS = 120;
+
+/** Days of watering it takes a seed to become a full tree. */
+export const GARDEN_DAYS = 30;
+/** A plant survives this many unwatered days in a row. The next one kills it. */
+export const GARDEN_MAX_MISSED = 2;
+
+export interface Garden {
+  /** none: no seed yet. growing: a plant is alive. dead: it was not watered for too long. done: fully grown. */
+  status: 'none' | 'growing' | 'dead' | 'done';
+  /** Local date (YYYY-MM-DD) the current seed was planted. */
+  plantedOn: string;
+  /** Local date the plant was last watered, or null if it has not been watered yet. */
+  lastWatered: string | null;
+  /** Days this plant has been watered (0 to 30). */
+  daysWatered: number;
+  /** Days in a row watered right now. */
+  streak: number;
+  /** Longest run of days in a row across all plants. */
+  bestStreak: number;
+  /** Plants that reached day 30. */
+  trees: number;
+  /** Daily reminder to water. */
+  reminder: boolean;
+}

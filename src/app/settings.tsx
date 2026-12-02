@@ -318,6 +318,14 @@ export default function SettingsScreen() {
       </Pressable>
 
       <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
+        {t('settings.garden')}
+      </Text>
+      <Button label={t('settings.garden')} variant="secondary" onPress={() => router.push('/garden')} />
+      <Text variant="tiny" color="textMuted">
+        {t('settings.gardenHint')}
+      </Text>
+
+      <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
         {t('settings.help')}
       </Text>
       <Button label={t('settings.replayOnboarding')} variant="secondary" onPress={() => router.push('/tour')} />

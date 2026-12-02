@@ -54,10 +54,16 @@ function at(day: Date, hour: number): Date {
  * - Near expiry: one message on each of the next 14 mornings that has something to use first.
  * - Running low: one evening message, repeating daily, listing what is low right now.
  * - Weekly count: Sunday morning.
+ * - Garden: a daily nudge at 8:00 to water the plant, only while a plant is growing.
  */
-export async function syncNotifications(items: Item[], reminders: Reminders, t: TFunction): Promise<void> {
+export async function syncNotifications(
+  items: Item[],
+  reminders: Reminders,
+  t: TFunction,
+  gardenReminder = false,
+): Promise<void> {
   try {
-    const anyOn = reminders.expiry || reminders.low || reminders.weekly;
+    const anyOn = reminders.expiry || reminders.low || reminders.weekly || gardenReminder;
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!anyOn) return;
     const perm = await Notifications.getPermissionsAsync();
@@ -97,6 +103,13 @@ export async function syncNotifications(items: Item[], reminders: Reminders, t: 
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 18, minute: 0, channelId },
         });
       }
+    }
+
+    if (gardenReminder) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: t('notify.gardenTitle'), body: t('notify.gardenBody') },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 8, minute: 0, channelId },
+      });
     }
 
     if (reminders.weekly) {

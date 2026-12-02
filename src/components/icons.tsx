@@ -17,7 +17,9 @@ export type IconName =
   | 'trash'
   | 'edit'
   | 'chevron-up'
-  | 'chevron-down';
+  | 'chevron-down'
+  | 'flame'
+  | 'tree';
 
 interface IconProps {
   name: IconName;
@@ -76,6 +78,15 @@ function glyph(name: IconName) {
       return <Path d="M6 15l6-6 6 6" />;
     case 'chevron-down':
       return <Path d="M6 9l6 6 6-6" />;
+    case 'flame':
+      return <Path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" />;
+    case 'tree':
+      return (
+        <>
+          <Circle cx="12" cy="9" r="6" />
+          <Path d="M12 15v6" />
+        </>
+      );
     case 'back':
       return <Path d="M15 5l-7 7 7 7" />;
     case 'close':

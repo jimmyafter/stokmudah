@@ -51,6 +51,7 @@ function Routes({ palette }: { palette: (typeof Colors)['light'] | (typeof Color
         <Stack.Screen name="count" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="garden" />
         <Stack.Screen
           name="item/[id]"
           options={{

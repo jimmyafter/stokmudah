@@ -87,6 +87,12 @@ export default function HomeScreen() {
           <View style={{ backgroundColor: theme.deep, borderRadius: 28, padding: 20, gap: 6, overflow: 'hidden' }}>
             <View style={{ position: 'absolute', right: -34, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
             <View style={{ position: 'absolute', right: 30, bottom: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('garden.open')}
+              onPress={() => router.push('/garden')}
+              style={{ position: 'absolute', right: 40, top: '50%', marginTop: -62, width: 92, height: 124 }}
+            />
             <LottieView
               source={require('../../../assets/animations/shopping-buddy.json')}
               autoPlay={motion}
@@ -135,7 +141,11 @@ export default function HomeScreen() {
               gap: 10,
               overflow: 'hidden',
             }}>
-            <View style={{ width: 44, height: 60, overflow: 'hidden' }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('garden.open')}
+              onPress={() => router.push('/garden')}
+              style={{ width: 44, height: 60, overflow: 'hidden' }}>
               <LottieView
                 source={require('../../../assets/animations/shopping-buddy.json')}
                 autoPlay={motion}
@@ -143,7 +153,7 @@ export default function HomeScreen() {
                 progress={motion ? undefined : 0}
                 style={{ position: 'absolute', left: -36, top: -26, width: 120, height: 120 }}
               />
-            </View>
+            </Pressable>
             <View style={{ flex: 1 }}>
               <Text variant="body" weight={800} numberOfLines={1} style={{ color: theme.onDeep }}>
                 {t('home.listShort')}
