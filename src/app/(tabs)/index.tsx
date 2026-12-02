@@ -216,7 +216,7 @@ export default function HomeScreen() {
 
       {listLines.length > 0 ? (
         listOpen ? (
-          <View style={{ backgroundColor: theme.deep, borderRadius: 28, padding: 20, gap: 6, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: theme.deep, borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18, gap: 4, overflow: 'hidden' }}>
             <View style={{ position: 'absolute', right: -34, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
             <View style={{ position: 'absolute', right: 30, bottom: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.06)' }} />
             <View style={{ position: 'absolute', right: 12, top: 12 }}>
@@ -229,18 +229,18 @@ export default function HomeScreen() {
                 <Icon name="chevron-up" color={theme.onDeep} size={18} />
               </Pressable>
             </View>
-            <View style={{ gap: 6, maxWidth: '78%' }}>
-              <Text variant="h2" style={{ color: theme.onDeep }}>
-                {t('home.listReady')}
-              </Text>
-              <Text variant="small" style={{ color: theme.onDeep, opacity: 0.85 }}>
+            <Text variant="h2" numberOfLines={1} style={{ color: theme.onDeep, maxWidth: '80%' }}>
+              {t('home.listReady')}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 4 }}>
+              <Text variant="small" numberOfLines={2} style={{ color: theme.onDeep, opacity: 0.85, flex: 1 }}>
                 {t('home.listMeta', { n: listLines.length, total: Math.round(estimateTotal(listLines)) })}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('home.viewList')}
                 onPress={() => router.push('/shop')}
-                style={{ marginTop: 8, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#DFF5E8', justifyContent: 'center' }}>
+                style={{ minHeight: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#DFF5E8', justifyContent: 'center' }}>
                 <Text variant="small" weight={800} style={{ color: '#1F5C4B' }}>
                   {t('home.viewList')}
                 </Text>

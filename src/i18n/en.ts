@@ -55,7 +55,7 @@ export const en = {
   'home.listShort': "Shopping list",
   'home.minimize': "Minimize shopping list",
   'home.expand': "Expand shopping list",
-  'home.listReady': 'Your shopping list is ready',
+  'home.listReady': 'Your list is ready',
   'home.listMeta': '{n} items · about RM {total}',
   'home.listMeta.one': '{n} item · about RM {total}',
   'home.viewList': 'View list',

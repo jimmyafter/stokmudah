@@ -57,7 +57,7 @@ export const ms: Record<TKey, string> = {
   'home.listShort': "Senarai beli-belah",
   'home.minimize': "Kecilkan senarai beli-belah",
   'home.expand': "Besarkan senarai beli-belah",
-  'home.listReady': 'Senarai beli-belah anda sudah siap',
+  'home.listReady': 'Senarai anda sudah siap',
   'home.listMeta': '{n} barang · kira-kira RM {total}',
   'home.listMeta.one': '{n} barang · kira-kira RM {total}',
   'home.viewList': 'Lihat senarai',
