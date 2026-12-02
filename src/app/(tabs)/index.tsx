@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, LayoutAnimation, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { backupDue } from '@/lib/backup';
@@ -13,6 +13,8 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { toISODate } from '@/lib/dates';
+import { missedDays, wateredToday } from '@/lib/garden';
 import { estimateTotal, suggestedLines } from '@/lib/shopping';
 import { healthCounts, useFirst } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
@@ -25,6 +27,86 @@ function greetingKey(hour: number) {
 
 function Dot({ color }: { color: string }) {
   return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />;
+}
+
+/** The walking potato with a speech bubble that points to My garden. Shown while nothing needs using first. */
+function PotatoHelper({ motion }: { motion: boolean }) {
+  const theme = useTheme();
+  const { t, garden } = useInventory();
+  const bob = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!motion) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob, motion]);
+
+  const today = toISODate(new Date());
+  const message =
+    garden.status === 'none'
+      ? t('potato.none')
+      : garden.status === 'dead'
+        ? t('potato.dead')
+        : garden.status === 'done'
+          ? t('potato.done')
+          : wateredToday(garden, today)
+            ? t('potato.watered')
+            : missedDays(garden, today) > 0
+              ? t('potato.thirsty')
+              : t('potato.ask');
+
+  return (
+    <View style={{ alignItems: 'center', marginTop: 8 }}>
+      <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${message} ${t('garden.open')}`}
+          onPress={() => router.push('/garden')}
+          style={{
+            maxWidth: 280,
+            backgroundColor: theme.surface,
+            borderRadius: 20,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            ...Shadow.card,
+          }}>
+          <Text variant="small" weight={700} style={{ textAlign: 'center' }}>
+            {message}
+          </Text>
+        </Pressable>
+        <View
+          style={{
+            alignSelf: 'center',
+            marginTop: -8,
+            width: 16,
+            height: 16,
+            borderRadius: 3,
+            backgroundColor: theme.surface,
+            transform: [{ rotate: '45deg' }],
+          }}
+        />
+      </Animated.View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('garden.open')}
+        onPress={() => router.push('/garden')}
+        style={{ width: 94, height: 142, marginTop: 6, overflow: 'hidden' }}>
+        <LottieView
+          source={require('../../../assets/animations/potato.json')}
+          autoPlay={motion}
+          loop
+          progress={motion ? undefined : 0}
+          style={{ position: 'absolute', left: -91, top: -62, width: 280, height: 280 }}
+        />
+      </Pressable>
+    </View>
+  );
 }
 
 export default function HomeScreen() {
@@ -292,17 +374,7 @@ export default function HomeScreen() {
             style={{ marginTop: 6 }}
             onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
           />
-          {soon.length === 0 ? (
-            <View style={{ alignItems: 'center' }}>
-              <LottieView
-                source={require('../../../assets/animations/potato.json')}
-                autoPlay={motion}
-                loop
-                progress={motion ? undefined : 0}
-                style={{ width: 280, height: 280 }}
-              />
-            </View>
-          ) : null}
+          {soon.length === 0 ? <PotatoHelper motion={motion} /> : null}
         </>
       )}
     </Screen>
