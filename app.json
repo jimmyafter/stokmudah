@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "StokMudah",
+    "owner": "jimmyafters-team",
     "slug": "stokmudah",
     "version": "1.0.0",
     "orientation": "portrait",
