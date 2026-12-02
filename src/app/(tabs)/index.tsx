@@ -29,6 +29,56 @@ function Dot({ color }: { color: string }) {
   return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />;
 }
 
+/** Slim shortcut to My garden under the health card. The status line follows the plant. */
+function GardenRow() {
+  const theme = useTheme();
+  const { t, garden } = useInventory();
+  const today = toISODate(new Date());
+  const status =
+    garden.status === 'none'
+      ? t('garden.rowNone')
+      : garden.status === 'dead'
+        ? t('garden.rowDead')
+        : garden.status === 'done'
+          ? t('garden.rowDone')
+          : wateredToday(garden, today)
+            ? t('garden.rowWatered', { n: garden.daysWatered })
+            : missedDays(garden, today) > 0
+              ? t('garden.rowThirsty', { n: garden.daysWatered })
+              : t('garden.rowWater', { n: garden.daysWatered });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('garden.title')}. ${status}`}
+      onPress={() => router.push('/garden')}
+      style={{
+        height: 56,
+        borderRadius: 22,
+        backgroundColor: theme.surface,
+        paddingLeft: 10,
+        paddingRight: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        ...Shadow.card,
+      }}>
+      <View
+        style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="sprout" color={theme.green} size={22} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text variant="small" weight={800} numberOfLines={1}>
+          {t('garden.title')}
+        </Text>
+        <Text variant="tiny" color="textMuted" numberOfLines={1}>
+          {status}
+        </Text>
+      </View>
+      <Icon name="chevron-right" color={theme.textMuted} size={20} strokeWidth={2.2} />
+    </Pressable>
+  );
+}
+
 /** The walking potato with a speech bubble that points to My garden. Shown while nothing needs using first. */
 function PotatoHelper({ motion }: { motion: boolean }) {
   const theme = useTheme();
@@ -169,19 +219,6 @@ export default function HomeScreen() {
           <View style={{ backgroundColor: theme.deep, borderRadius: 28, padding: 20, gap: 6, overflow: 'hidden' }}>
             <View style={{ position: 'absolute', right: -34, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
             <View style={{ position: 'absolute', right: 30, bottom: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.06)' }} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('garden.open')}
-              onPress={() => router.push('/garden')}
-              style={{ position: 'absolute', right: 26, top: '50%', marginTop: -56, width: 92, height: 124 }}
-            />
-            <LottieView
-              source={require('../../../assets/animations/shopping-buddy.json')}
-              autoPlay={motion}
-              loop
-              progress={motion ? undefined : 0}
-              style={{ position: 'absolute', pointerEvents: 'none', right: -2, top: '50%', marginTop: -84, width: 182, height: 182 }}
-            />
             <View style={{ position: 'absolute', right: 12, top: 12 }}>
               <Pressable
                 accessibilityRole="button"
@@ -192,7 +229,7 @@ export default function HomeScreen() {
                 <Icon name="chevron-up" color={theme.onDeep} size={18} />
               </Pressable>
             </View>
-            <View style={{ gap: 6, maxWidth: '58%' }}>
+            <View style={{ gap: 6, maxWidth: '78%' }}>
               <Text variant="h2" style={{ color: theme.onDeep }}>
                 {t('home.listReady')}
               </Text>
@@ -223,19 +260,6 @@ export default function HomeScreen() {
               gap: 10,
               overflow: 'hidden',
             }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('garden.open')}
-              onPress={() => router.push('/garden')}
-              style={{ width: 44, height: 60, overflow: 'hidden' }}>
-              <LottieView
-                source={require('../../../assets/animations/shopping-buddy.json')}
-                autoPlay={motion}
-                loop
-                progress={motion ? undefined : 0}
-                style={{ position: 'absolute', left: -36, top: -26, width: 120, height: 120 }}
-              />
-            </Pressable>
             <View style={{ flex: 1 }}>
               <Text variant="body" weight={800} numberOfLines={1} style={{ color: theme.onDeep }}>
                 {t('home.listShort')}
@@ -338,6 +362,8 @@ export default function HomeScreen() {
           </View>
         </Card>
       )}
+
+      <GardenRow />
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 }}>
         <Text variant="h2">{t('home.useFirst')}</Text>
