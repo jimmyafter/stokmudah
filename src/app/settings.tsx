@@ -8,14 +8,17 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { Header } from '@/components/header';
+import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
+import { AboutSheet } from '@/components/about-sheet';
 import { RestoreSheet } from '@/components/restore-sheet';
 import { Stepper } from '@/components/stepper';
 import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
 import { FREE_ITEM_LIMIT, FREE_SCAN_LIMIT, MAX_RECIPIENTS, PREMIUM_SCAN_LIMIT } from '@/data/sample';
+import { versionLabel } from '@/lib/support';
 import { getScanUsage } from '@/lib/scan-usage';
-import { fontFor } from '@/constants/theme';
+import { fontFor, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pickBackup, shareBackup, type BackupFile } from '@/lib/backup';
 import { isPlausiblePhone } from '@/lib/whatsapp';
@@ -126,6 +129,7 @@ export default function SettingsScreen() {
       setScans(usage ? { used: usage.used, limit: plan === 'premium' ? PREMIUM_SCAN_LIMIT : FREE_SCAN_LIMIT } : null),
     );
   }, [plan]);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -373,6 +377,35 @@ export default function SettingsScreen() {
           }
         />
       </View>
+      <Text variant="label" color="textMuted" style={{ marginTop: 10 }}>
+        {t('settings.about')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('about.row')}. ${versionLabel()}`}
+        onPress={() => setAboutOpen(true)}
+        style={{
+          backgroundColor: theme.surface,
+          borderRadius: 24,
+          minHeight: 60,
+          paddingHorizontal: 16,
+          paddingVertical: 8,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          ...Shadow.card,
+        }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="body" weight={700}>
+            {t('about.row')}
+          </Text>
+          <Text variant="tiny" color="textMuted">
+            {`${t('about.version')} ${versionLabel()}`}
+          </Text>
+        </View>
+        <Icon name="chevron-right" color={theme.textMuted} size={20} strokeWidth={2.2} />
+      </Pressable>
+      <AboutSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} />
       <RestoreSheet
         backup={picked?.backup ?? null}
         fileName={picked?.fileName ?? ''}

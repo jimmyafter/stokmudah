@@ -23,6 +23,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an emulator. Check types w
 - **First-items celebration:** a full-screen success screen (confetti plus the jumping mascot Lottie animation in `assets/animations`, haptic, respects reduce-motion) shows once, right after the second new item is saved. It replaces the usual saved toast that time. It never shows for people who already have two or more items.
 - **Shopping list:** built from items that are low or about to expire, plus anything you add. Send it on WhatsApp to up to 3 saved contacts, or to a group through the WhatsApp picker.
 - **Settings:** language, payday, WhatsApp contacts, reminder switches.
+- **About (Settings, last row):** one slim "About StokMudah" row showing the version. It opens a sheet with the version, "Report a problem" and "Suggest an idea" (both open an email to support@stokmudah.com with a template and the app version, phone, system, plan and language filled in, never any stock), "Chat on WhatsApp" (+60 11-3375 4814) and the line "Proudly made in Malaysia" with a small flag. Code: `src/components/about-sheet.tsx`, `src/lib/support.ts`.
 - **Insights:** spending charts using **sample figures** (real spending needs receipt scanning).
 
 Data is stored on the device with AsyncStorage. A fresh install starts empty after onboarding (Settings still has "Reset to demo items" for looking around).
