@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text as RNText, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
+import { useRevealOnFocus, type Measurable } from '@/components/screen';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,6 +21,8 @@ export function DateInput({ text, onChangeText, label }: DateInputProps) {
   const theme = useTheme();
   const { t } = useInventory();
   const [focused, setFocused] = useState(false);
+  const box = useRef<Measurable | null>(null);
+  const reveal = useRevealOnFocus();
   const guide = t('date.placeholder');
   const inputText = {
     fontFamily: fontFor(700),
@@ -32,6 +35,9 @@ export function DateInput({ text, onChangeText, label }: DateInputProps) {
   return (
     <View style={{ gap: 4 }}>
       <View
+        ref={(el) => {
+          box.current = el;
+        }}
         style={{
           minHeight: 52,
           paddingHorizontal: 14,
@@ -59,7 +65,10 @@ export function DateInput({ text, onChangeText, label }: DateInputProps) {
           <TextInput
             value={text}
             onChangeText={(value) => onChangeText(maskDateInput(value))}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true);
+              reveal(box.current);
+            }}
             onBlur={() => setFocused(false)}
             keyboardType="number-pad"
             maxLength={10}

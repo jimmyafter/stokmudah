@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useRef, type ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -15,9 +15,35 @@ interface ScreenProps {
   insetTop?: boolean;
 }
 
+export interface Measurable {
+  measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;
+}
+type Reveal = (target: Measurable | null) => void;
+const RevealContext = createContext<Reveal>(() => {});
+
+/** Returns a function that scrolls a field into view once the keyboard is up. Call it from the field's onFocus. */
+export function useRevealOnFocus(): Reveal {
+  return useContext(RevealContext);
+}
+
 export function Screen({ children, scroll = true, insetBottom = false, contentStyle, footer, insetTop = true }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const reveal = useCallback<Reveal>((target) => {
+    // Wait for the keyboard to finish opening, then nudge the field above it with a little air.
+    setTimeout(() => {
+      const list = scroller.current;
+      if (!target || !list) return;
+      list.measureInWindow((_lx, listY, _lw, listH) => {
+        target.measureInWindow((_fx, fieldY, _fw, fieldH) => {
+          const overflow = fieldY + fieldH + 28 - (listY + listH);
+          if (overflow > 0) list.scrollTo({ y: offset.current + overflow, animated: true });
+        });
+      });
+    }, 350);
+  }, []);
   const padding: ViewStyle = {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -31,11 +57,14 @@ export function Screen({ children, scroll = true, insetBottom = false, contentSt
       style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insetTop ? insets.top : 0 }}>
       {scroll ? (
         <ScrollView
+          ref={scroller}
+          onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={32}
           contentContainerStyle={[padding, contentStyle]}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}>
-          {children}
+          <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
         </ScrollView>
       ) : (
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
