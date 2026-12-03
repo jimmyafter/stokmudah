@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { ChipScroller } from '@/components/chip-scroller';
 import { DateInput } from '@/components/date-input';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
@@ -82,6 +83,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const [category, setCategory] = useState<Category>(initialCategory ?? 'pantry');
   const [location, setLocation] = useState<Location>('kitchen');
   const [expiry, setExpiry] = useState<ExpiryChoice | 'scanned' | 'manual'>(initialExpiry ? 'scanned' : 'none');
+  const expiryIndex =
+    expiry === 'scanned' ? 0 : expiry === 'manual' ? -1 : EXPIRY.findIndex((c) => c.id === expiry) + (initialExpiry ? 1 : 0);
   const [dateText, setDateText] = useState('');
   const manualDate = parseUserDate(dateText);
   const [price, setPrice] = useState('');
@@ -231,11 +234,11 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.unit')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <ChipScroller selectedIndex={UNIT_CHOICES.indexOf(unitChoice)}>
         {UNIT_CHOICES.map((u) => (
           <Chip key={u} label={unitSingular(t, u)} selected={unitChoice === u} onPress={() => setUnitChoice(u)} />
         ))}
-      </View>
+      </ChipScroller>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
         <Text variant="h3">{t('add.howMany')}</Text>
@@ -290,25 +293,24 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
         {t('add.expiry')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {initialExpiry ? (
-          <Chip label={initialExpiry} selected={expiry === 'scanned'} onPress={() => setExpiry('scanned')} />
-        ) : null}
-        {EXPIRY.map((choice) => (
-          <Chip
-            key={choice.id}
-            label={t(choice.key)}
-            selected={expiry === choice.id}
-            onPress={() => {
-              setExpiry(choice.id);
-              setDateText('');
-            }}
-          />
-        ))}
-      </View>
-      <Text variant="small" color="textMuted">
-        {t('add.typeDate')}
-      </Text>
+      <ChipScroller selectedIndex={expiryIndex}>
+        {[
+          ...(initialExpiry
+            ? [<Chip key="scanned" label={initialExpiry} selected={expiry === 'scanned'} onPress={() => setExpiry('scanned')} />]
+            : []),
+          ...EXPIRY.map((choice) => (
+            <Chip
+              key={choice.id}
+              label={t(choice.key)}
+              selected={expiry === choice.id}
+              onPress={() => {
+                setExpiry(choice.id);
+                setDateText('');
+              }}
+            />
+          )),
+        ]}
+      </ChipScroller>
       <DateInput
         text={dateText}
         label={t('add.typeDate')}
