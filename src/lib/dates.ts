@@ -32,10 +32,19 @@ export function daysUntil(iso: string, from: Date = new Date()): number {
 }
 
 /** Keep only digits and add slashes as the person types: 28112026 becomes 28/11/2026. */
-export function maskDateInput(raw: string): string {
+/**
+ * Add the slashes while typing. With `typing` the slash goes in as soon as a part is full ("12" becomes "12/"), so the
+ * cursor jumps to the month. When deleting, no slash is added, so Backspace can step back past it.
+ */
+export function maskDateInput(raw: string, typing = true): string {
   const digits = raw.replace(/\D/g, '').slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length < 2) return digits;
+  if (digits.length === 2) return typing ? `${digits}/` : digits;
+  if (digits.length < 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 4) {
+    const day = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return typing ? `${day}/` : day;
+  }
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 

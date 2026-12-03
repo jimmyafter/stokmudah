@@ -64,7 +64,7 @@ export function DateInput({ text, onChangeText, label }: DateInputProps) {
           </RNText>
           <TextInput
             value={text}
-            onChangeText={(value) => onChangeText(maskDateInput(value))}
+            onChangeText={(value) => onChangeText(maskDateInput(value, value.length >= text.length))}
             onFocus={() => {
               setFocused(true);
               reveal(box.current);
