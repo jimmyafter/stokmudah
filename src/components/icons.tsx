@@ -20,6 +20,7 @@ export type IconName =
   | 'chevron-down'
   | 'chevron-right'
   | 'sprout'
+  | 'sparkle'
   | 'flame'
   | 'tree';
 
@@ -82,6 +83,13 @@ function glyph(name: IconName) {
       return <Path d="M6 9l6 6 6-6" />;
     case 'chevron-right':
       return <Path d="M9 6l6 6-6 6" />;
+    case 'sparkle':
+      return (
+        <>
+          <Path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" />
+          <Path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" />
+        </>
+      );
     case 'sprout':
       return (
         <>

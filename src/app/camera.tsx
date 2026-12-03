@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,8 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
+import { FREE_SCAN_LIMIT, PREMIUM_SCAN_LIMIT } from '@/data/sample';
+import { getScanUsage } from '@/lib/scan-usage';
 import { unitPlural } from '@/lib/units';
 import { useTheme } from '@/hooks/use-theme';
 import { ReceiptReview } from '@/components/receipt-review';
@@ -35,20 +37,32 @@ type Stage =
       notice?: string;
     };
 
-const MODES = ['barcode', 'item', 'receipt'] as const;
+const MODES = ['barcode', 'receipt', 'item'] as const;
 type Mode = (typeof MODES)[number];
 
 export default function CameraScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { t, items, addPurchase, celebrated, markCelebrated } = useInventory();
+  const { t, items, addPurchase, celebrated, markCelebrated, plan } = useInventory();
   const toast = useToast();
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(MODES.includes(params.mode as Mode) ? (params.mode as Mode) : 'barcode');
   const [notice, setNotice] = useState<string | undefined>();
   const camera = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
+  const scanMax = plan === 'premium' ? PREMIUM_SCAN_LIMIT : FREE_SCAN_LIMIT;
+  const [scansUsed, setScansUsed] = useState<number | null>(null);
+  const refreshUsage = useCallback(() => {
+    getScanUsage().then((usage) => setScansUsed(usage ? usage.used : null));
+  }, []);
+  const scansLeft = scansUsed === null ? null : Math.max(0, scanMax - scansUsed);
+  const aiMode = mode === 'item' || mode === 'receipt';
+  const outOfScans = aiMode && scansLeft === 0;
   const [stage, setStage] = useState<Stage>({ name: 'scan' });
+  // Read this month's count when the camera opens and again after each scan, so the note stays true.
+  useEffect(() => {
+    if (stage.name === 'scan' && aiMode) refreshUsage();
+  }, [stage.name, aiMode, refreshUsage]);
   const handled = useRef(false);
 
   function close() {
@@ -248,6 +262,46 @@ export default function CameraScreen() {
         })}
       </View>
 
+      {aiMode ? (
+        <View
+          style={{ position: 'absolute', top: insets.top + 122, left: 24, right: 24, alignItems: 'center', gap: 2 }}>
+          {(() => {
+            const low = scansLeft !== null && scansLeft <= 3;
+            const color = outOfScans ? '#FFB59E' : low ? '#FFD9A0' : '#CFE9DF';
+            const planName = plan === 'premium' ? t('settings.premiumPlan') : t('settings.freePlan');
+            const detail =
+              scansLeft === null
+                ? t('camera.aiPlanMax', { plan: planName, max: scanMax })
+                : outOfScans
+                  ? t('camera.aiPlanOut', { plan: planName, max: scanMax })
+                  : t('camera.aiPlanLeft', { plan: planName, n: scansLeft, max: scanMax });
+            return (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Icon name="sparkle" color={color} size={14} />
+                  <Text variant="small" weight={800} style={{ color }}>
+                    {t('camera.aiNote')}
+                  </Text>
+                </View>
+                <Text variant="tiny" weight={600} style={{ color, textAlign: 'center' }}>
+                  {detail}
+                </Text>
+                {outOfScans && plan !== 'premium' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/paywall', params: { reason: 'scans' } })}
+                    style={{ marginTop: 6, minHeight: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF', justifyContent: 'center' }}>
+                    <Text variant="tiny" weight={800} style={{ color: '#1F5C4B' }}>
+                      {t('camera.aiMore')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
+            );
+          })()}
+        </View>
+      ) : null}
+
       {mode === 'barcode' ? (
       <View style={{ position: 'absolute', left: 55, right: 55, top: '32%', height: 170 }} pointerEvents="none">
         {[
@@ -285,7 +339,7 @@ export default function CameraScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(`mode.${mode}` as const)}
-            disabled={stage.name !== 'scan'}
+            disabled={stage.name !== 'scan' || outOfScans}
             onPress={snap}
             style={{
               alignSelf: 'center',
@@ -296,7 +350,7 @@ export default function CameraScreen() {
               borderColor: '#FFFFFF',
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: stage.name === 'scan' ? 1 : 0.5,
+              opacity: stage.name === 'scan' && !outOfScans ? 1 : 0.5,
             }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF' }} />
           </Pressable>
