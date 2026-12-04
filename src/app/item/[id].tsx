@@ -42,7 +42,7 @@ export default function ItemDetail() {
   const [viewing, setViewing] = useState(false);
   const [buying, setBuying] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
-  const [usedAnim, setUsedAnim] = useState(false);
+  const [usedAnim, setUsedAnim] = useState<'used' | 'thrown' | null>(null);
   const toast = useToast();
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
@@ -293,7 +293,7 @@ export default function ItemDetail() {
             disabled={item.quantity <= 0}
             onPress={() => {
               removePack(item.id);
-              setUsedAnim(true);
+              setUsedAnim('used');
             }}
           />
           <Button
@@ -301,7 +301,10 @@ export default function ItemDetail() {
             variant="danger"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
-            onPress={() => removePack(item.id, 'thrown')}
+            onPress={() => {
+              removePack(item.id, 'thrown');
+              setUsedAnim('thrown');
+            }}
           />
         </View>
       </View>
@@ -369,7 +372,7 @@ export default function ItemDetail() {
       />
         </>
       )}
-      <UsedAnimation visible={usedAnim} onDone={() => setUsedAnim(false)} />
+      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => setUsedAnim(null)} />
       <ConfirmSheet
         visible={askDelete}
         icon="trash"

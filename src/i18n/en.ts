@@ -114,6 +114,7 @@ export const en = {
   'photo.remove': 'Remove photo',
   'photo.denied': 'Allow camera or photo access for StokMudah in your phone settings.',
   'used.minus': '−1 pack',
+  'used.thrown': '−1 pack thrown away',
   'used.done': 'Used it',
   'item.delete': 'Delete item',
   'item.deleteTitle': 'Delete {name}?',

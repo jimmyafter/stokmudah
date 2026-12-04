@@ -116,6 +116,7 @@ export const ms: Record<TKey, string> = {
   'photo.remove': 'Buang gambar',
   'photo.denied': 'Benarkan akses kamera atau gambar untuk StokMudah dalam tetapan telefon.',
   'used.minus': '−1 pek',
+  'used.thrown': '−1 pek dibuang',
   'used.done': 'Sudah guna',
   'item.delete': 'Padam barang',
   'item.deleteTitle': 'Padam {name}?',
