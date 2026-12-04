@@ -18,6 +18,7 @@ import { DateInput } from '@/components/date-input';
 import { Stepper } from '@/components/stepper';
 import { Icon } from '@/components/icons';
 import { Pill } from '@/components/pill';
+import { ConfirmSheet } from '@/components/confirm-sheet';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { fontFor, Shadow } from '@/constants/theme';
@@ -39,6 +40,7 @@ export default function ItemDetail() {
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const toast = useToast();
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
@@ -358,14 +360,26 @@ export default function ItemDetail() {
         label={t('item.delete')}
         small
         variant="ghost"
-        onPress={() => {
+        onPress={() => setAskDelete(true)}
+      />
+        </>
+      )}
+      <ConfirmSheet
+        visible={askDelete}
+        icon="trash"
+        tone="red"
+        title={t('item.deleteTitle', { name: item.name })}
+        body={t('item.deleteBody')}
+        keepLabel={t('item.deleteKeep')}
+        confirmLabel={t('item.deleteConfirm')}
+        onKeep={() => setAskDelete(false)}
+        onConfirm={() => {
+          setAskDelete(false);
           deletePhotoFile(item.photoFull);
           deleteItem(item.id);
           router.back();
         }}
       />
-        </>
-      )}
       <PhotoViewer uri={viewing ? (item.photoFull ?? item.photo) : undefined} title={item.name} onClose={() => setViewing(false)} />
     </Screen>
   );

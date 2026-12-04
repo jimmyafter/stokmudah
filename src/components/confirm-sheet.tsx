@@ -2,28 +2,45 @@ import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icons';
+import { Icon, type IconName } from '@/components/icons';
 import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
-import { useInventory } from '@/store/inventory';
 
-interface DiscardSheetProps {
+interface ConfirmSheetProps {
   visible: boolean;
-  /** Stay on the form. Also runs when the sheet is dismissed (tap outside, Android back). */
+  icon?: IconName;
+  /** amber for "you may lose your typing", red for "this removes something". */
+  tone?: 'amber' | 'red';
+  title: string;
+  body: string;
+  /** The safe choice, shown as the big green button. */
+  keepLabel: string;
+  /** The risky choice, shown as plain red text under it. */
+  confirmLabel: string;
+  /** Also runs when the sheet is dismissed (tap outside, Android back). */
   onKeep: () => void;
-  onDiscard: () => void;
+  onConfirm: () => void;
 }
 
-/** Asks before throwing away a half-filled Add item form. The safe choice is the big green button. */
-export function DiscardSheet({ visible, onKeep, onDiscard }: DiscardSheetProps) {
+/** Asks before something that cannot be undone, such as discarding a form or deleting an item. */
+export function ConfirmSheet({
+  visible,
+  icon = 'alert',
+  tone = 'amber',
+  title,
+  body,
+  keepLabel,
+  confirmLabel,
+  onKeep,
+  onConfirm,
+}: ConfirmSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { t } = useInventory();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onKeep} statusBarTranslucent>
       <Pressable
-        accessibilityLabel={t('add.keepEditing')}
+        accessibilityLabel={keepLabel}
         onPress={onKeep}
         style={{ flex: 1, backgroundColor: 'rgba(15,30,25,0.45)', justifyContent: 'flex-end' }}
       >
@@ -48,29 +65,29 @@ export function DiscardSheet({ visible, onKeep, onDiscard }: DiscardSheetProps) 
                 width: 44,
                 height: 44,
                 borderRadius: 14,
-                backgroundColor: theme.amberSoft,
+                backgroundColor: tone === 'red' ? theme.redSoft : theme.amberSoft,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Icon name="alert" color={theme.amberText} size={22} />
+              <Icon name={icon} color={tone === 'red' ? theme.redText : theme.amberText} size={22} />
             </View>
             <Text variant="h2" style={{ flex: 1 }}>
-              {t('add.discardTitle')}
+              {title}
             </Text>
           </View>
           <Text variant="body" color="textMuted" style={{ marginTop: 6, marginBottom: 14 }}>
-            {t('add.discardBody')}
+            {body}
           </Text>
-          <Button label={t('add.keepEditing')} onPress={onKeep} />
+          <Button label={keepLabel} onPress={onKeep} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('add.discard')}
-            onPress={onDiscard}
+            accessibilityLabel={confirmLabel}
+            onPress={onConfirm}
             style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text variant="h3" weight={800} style={{ color: theme.red, fontSize: 15 }}>
-              {t('add.discard')}
+              {confirmLabel}
             </Text>
           </Pressable>
         </Pressable>

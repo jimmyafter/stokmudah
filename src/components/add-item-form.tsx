@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ChipScroller } from '@/components/chip-scroller';
 import { DateInput } from '@/components/date-input';
-import { DiscardSheet } from '@/components/discard-sheet';
+import { ConfirmSheet } from '@/components/confirm-sheet';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
 import { PlacePicker } from '@/components/place-picker';
@@ -412,7 +412,15 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           fontSize: 15,
         }}
       />
-      <DiscardSheet visible={askDiscard} onKeep={keepEditing} onDiscard={discard} />
+      <ConfirmSheet
+        visible={askDiscard}
+        title={t('add.discardTitle')}
+        body={t('add.discardBody')}
+        keepLabel={t('add.keepEditing')}
+        confirmLabel={t('add.discard')}
+        onKeep={keepEditing}
+        onConfirm={discard}
+      />
     </Screen>
   );
 }
