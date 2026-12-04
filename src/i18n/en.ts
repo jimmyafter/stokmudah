@@ -206,6 +206,8 @@ export const en = {
   'celebrate.cta': 'Continue',
   'toast.added': '{name} added · {qty} {unit}',
   'toast.updated': '{name} updated · now {qty} {unit}',
+  'toast.used': '{name}: 1 used · {qty} left',
+  'toast.thrown': '{name}: 1 thrown away · {qty} left',
   'toast.undo': 'Undo',
   'toast.receipt': '{n} items added',
   'toast.receipt.one': '{n} item added',

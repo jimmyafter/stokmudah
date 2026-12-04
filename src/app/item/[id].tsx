@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
@@ -43,6 +43,8 @@ export default function ItemDetail() {
   const [buying, setBuying] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [usedAnim, setUsedAnim] = useState<'used' | 'thrown' | null>(null);
+  // The message and Undo for the last Used it / Throw away. They show once the animation ends.
+  const afterAnim = useRef<{ message: string; undo: () => void } | null>(null);
   const toast = useToast();
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
@@ -292,7 +294,10 @@ export default function ItemDetail() {
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
             onPress={() => {
-              removePack(item.id);
+              const undo = removePack(item.id);
+              afterAnim.current = undo
+                ? { undo, message: t('toast.used', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
+                : null;
               setUsedAnim('used');
             }}
           />
@@ -302,7 +307,10 @@ export default function ItemDetail() {
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
             onPress={() => {
-              removePack(item.id, 'thrown');
+              const undo = removePack(item.id, 'thrown');
+              afterAnim.current = undo
+                ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
+                : null;
               setUsedAnim('thrown');
             }}
           />
@@ -372,7 +380,13 @@ export default function ItemDetail() {
       />
         </>
       )}
-      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => setUsedAnim(null)} />
+      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => {
+          setUsedAnim(null);
+          const pending = afterAnim.current;
+          afterAnim.current = null;
+          if (pending) toast.show({ message: pending.message, actionLabel: t('toast.undo'), onAction: pending.undo });
+        }}
+      />
       <ConfirmSheet
         visible={askDelete}
         icon="trash"

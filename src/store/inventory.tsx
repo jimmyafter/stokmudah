@@ -103,7 +103,7 @@ interface InventoryValue {
   removePlace: (id: string) => void;
   deleteItem: (id: string) => void;
   /** Take one pack out of stock, earliest expiry first. Logged as used or thrown away. */
-  removePack: (id: string, kind?: UsageKind) => void;
+  removePack: (id: string, kind?: UsageKind) => (() => void) | undefined;
   setLanguage: (language: Language) => void;
   setName: (name: string) => void;
   setPayday: (day: number) => void;
@@ -393,7 +393,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const removePack = useCallback(
-    (id: string, kind: UsageKind = 'used') =>
+    (id: string, kind: UsageKind = 'used'): (() => void) | undefined => {
+      const before = stateRef.current.items.find((item) => item.id === id);
+      if (!before || before.quantity <= 0) return undefined;
       patch((current) => ({
         ...current,
         usage: current.items.some((i) => i.id === id && i.quantity > 0)
@@ -411,7 +413,21 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           const quantity = item.quantity - 1;
           return { ...item, quantity, level: quantity > 0 ? 1 : item.level, batches };
         }),
-      })),
+      }));
+      // Undo puts back exactly what this tap took: the item's count, open-pack level and batches,
+      // and removes the usage event it logged.
+      return () =>
+        patch((current) => {
+          const at = current.usage.map((e) => e.itemId === id && e.kind === kind && e.qty === 1).lastIndexOf(true);
+          return {
+            ...current,
+            usage: at >= 0 ? current.usage.filter((_, i) => i !== at) : current.usage,
+            items: current.items.map((item) =>
+              item.id === id ? { ...item, quantity: before.quantity, level: before.level, batches: before.batches } : item,
+            ),
+          };
+        });
+    },
     [patch],
   );
 

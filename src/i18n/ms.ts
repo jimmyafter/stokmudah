@@ -208,6 +208,8 @@ export const ms: Record<TKey, string> = {
   'celebrate.cta': 'Teruskan',
   'toast.added': '{name} ditambah · {qty} {unit}',
   'toast.updated': '{name} dikemas kini · kini {qty} {unit}',
+  'toast.used': '{name}: 1 digunakan · {qty} lagi',
+  'toast.thrown': '{name}: 1 dibuang · {qty} lagi',
   'toast.undo': 'Buat asal',
   'toast.receipt': '{n} barang ditambah',
   'toast.receipt.one': '{n} barang ditambah',
