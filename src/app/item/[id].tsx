@@ -19,6 +19,7 @@ import { Stepper } from '@/components/stepper';
 import { Icon } from '@/components/icons';
 import { Pill } from '@/components/pill';
 import { ConfirmSheet } from '@/components/confirm-sheet';
+import { UsedAnimation } from '@/components/used-animation';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { fontFor, Shadow } from '@/constants/theme';
@@ -41,6 +42,7 @@ export default function ItemDetail() {
   const [viewing, setViewing] = useState(false);
   const [buying, setBuying] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  const [usedAnim, setUsedAnim] = useState(false);
   const toast = useToast();
   const [batchId, setBatchId] = useState<string | null>(null);
   const [batchQty, setBatchQty] = useState(1);
@@ -289,7 +291,10 @@ export default function ItemDetail() {
             variant="secondary"
             style={{ flex: 1 }}
             disabled={item.quantity <= 0}
-            onPress={() => removePack(item.id)}
+            onPress={() => {
+              removePack(item.id);
+              setUsedAnim(true);
+            }}
           />
           <Button
             label={t('item.throwAway')}
@@ -364,6 +369,7 @@ export default function ItemDetail() {
       />
         </>
       )}
+      <UsedAnimation visible={usedAnim} onDone={() => setUsedAnim(false)} />
       <ConfirmSheet
         visible={askDelete}
         icon="trash"
