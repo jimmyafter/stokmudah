@@ -18,7 +18,12 @@ interface ScreenProps {
 export interface Measurable {
   measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;
 }
-type Reveal = (target: Measurable | null) => void;
+/**
+ * Scrolls `target` into view above the keyboard. With an `anchor`, the scroll never goes further than
+ * putting the anchor at the top of the list, so a tall block (like the suggestions under the Name field)
+ * is shown as fully as the screen allows without pushing its own heading out of sight.
+ */
+type Reveal = (target: Measurable | null, anchor?: Measurable | null) => void;
 const RevealContext = createContext<Reveal>(() => {});
 
 /** Returns a function that scrolls a field into view once the keyboard is up. Call it from the field's onFocus. */
@@ -31,18 +36,27 @@ export function Screen({ children, scroll = true, insetBottom = false, contentSt
   const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
-  const reveal = useCallback<Reveal>((target) => {
-    // Wait for the keyboard to finish opening, then nudge the field above it with a little air.
+  const reveal = useCallback<Reveal>((target, anchor) => {
+    // Wait for the keyboard to finish opening (a block that appears while typing needs only a moment),
+    // then nudge the field above it with a little air.
     setTimeout(() => {
       const list = scroller.current;
       if (!target || !list) return;
       list.measureInWindow((_lx, listY, _lw, listH) => {
         target.measureInWindow((_fx, fieldY, _fw, fieldH) => {
-          const overflow = fieldY + fieldH + 28 - (listY + listH);
-          if (overflow > 0) list.scrollTo({ y: offset.current + overflow, animated: true });
+          const overflow = fieldY + fieldH + (anchor ? 16 : 28) - (listY + listH);
+          if (overflow <= 0) return;
+          if (!anchor) {
+            list.scrollTo({ y: offset.current + overflow, animated: true });
+            return;
+          }
+          anchor.measureInWindow((_ax, anchorY) => {
+            const room = Math.max(0, anchorY - listY - 8);
+            list.scrollTo({ y: offset.current + Math.min(overflow, room), animated: true });
+          });
         });
       });
-    }, 350);
+    }, anchor ? 120 : 350);
   }, []);
   const padding: ViewStyle = {
     paddingHorizontal: 20,

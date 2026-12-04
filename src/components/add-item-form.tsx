@@ -13,7 +13,7 @@ import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
 import { PhotoTile } from '@/components/photo-tile';
 import { LevelSlider } from '@/components/level-slider';
-import { Screen } from '@/components/screen';
+import { Screen, useRevealOnFocus, type Measurable } from '@/components/screen';
 import { Stepper } from '@/components/stepper';
 import { Text } from '@/components/text';
 import { fontFor, Shadow } from '@/constants/theme';
@@ -90,6 +90,8 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const manualDate = parseUserDate(dateText);
   const [price, setPrice] = useState('');
   const [missingName, setMissingName] = useState(false);
+  const nameBlock = useRef<Measurable | null>(null);
+  const suggestBlock = useRef<Measurable | null>(null);
 
   // Warn before losing what was typed. A scanned form counts as started too, since the scan is already spent.
   const started =
@@ -214,6 +216,11 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         }}
       />
 
+      <View
+        ref={(node) => {
+          nameBlock.current = node;
+        }}
+        style={{ gap: 12 }}>
       <Text variant="label" color="textMuted">
         {t('add.name')}
       </Text>
@@ -239,13 +246,18 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           fontSize: 16,
         }}
       />
+      </View>
       {missingName ? (
         <Text variant="tiny" color="redText">
           {t('add.nameRequired')}
         </Text>
       ) : null}
       {suggestions.length > 0 ? (
-        <View style={{ gap: 6 }}>
+        <View
+          ref={(node) => {
+            suggestBlock.current = node;
+          }}
+          style={{ gap: 6 }}>
           <Text variant="tiny" color="textMuted">
             {t('add.suggest')}
           </Text>
@@ -412,6 +424,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           fontSize: 15,
         }}
       />
+      <RevealSuggestions count={suggestions.length} target={suggestBlock} anchor={nameBlock} />
       <ConfirmSheet
         visible={askDiscard}
         title={t('add.discardTitle')}
@@ -423,4 +436,25 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       />
     </Screen>
   );
+}
+
+/**
+ * With the keyboard up there is little room under the Name field, so when "You already have these" shows
+ * up, scroll the form until the whole list is visible (or the Name field is at the top).
+ * It lives inside the Screen so it can reach the scroller.
+ */
+function RevealSuggestions({
+  count,
+  target,
+  anchor,
+}: {
+  count: number;
+  target: React.RefObject<Measurable | null>;
+  anchor: React.RefObject<Measurable | null>;
+}) {
+  const reveal = useRevealOnFocus();
+  useEffect(() => {
+    if (count > 0) reveal(target.current, anchor.current);
+  }, [count, reveal, target, anchor]);
+  return null;
 }
