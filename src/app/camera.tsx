@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddItemForm } from '@/components/add-item-form';
@@ -64,6 +65,39 @@ export default function CameraScreen() {
     if (stage.name === 'scan' && aiMode) refreshUsage();
   }, [stage.name, aiMode, refreshUsage]);
   const handled = useRef(false);
+
+  function changeMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    setNotice(undefined);
+    Haptics.selectionAsync().catch(() => {});
+  }
+  // Swiping sideways on the camera moves between the modes, in the same order as the buttons.
+  // The pan handler is built once, so it reads the latest mode and handler through refs.
+  const modeRef = useRef(mode);
+  const canSwipe = useRef(true);
+  const changeRef = useRef(changeMode);
+  useEffect(() => {
+    modeRef.current = mode;
+    canSwipe.current = stage.name === 'scan';
+    changeRef.current = changeMode;
+  });
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderRelease: (_, g) => {
+          // Not while a barcode lookup or a photo is being read.
+          if (!canSwipe.current) return;
+          if (Math.abs(g.dx) < 50 && Math.abs(g.vx) < 0.4) return;
+          const at = MODES.indexOf(modeRef.current);
+          const next = MODES[g.dx < 0 ? at + 1 : at - 1];
+          if (next) changeRef.current(next);
+        },
+      }),
+    [],
+  );
 
   function close() {
     router.back();
@@ -219,7 +253,7 @@ export default function CameraScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#121A16' }}>
+    <View style={{ flex: 1, backgroundColor: '#121A16' }} {...swipe.panHandlers}>
       <CameraView
         ref={camera}
         style={StyleSheet.absoluteFill}
@@ -246,7 +280,7 @@ export default function CameraScreen() {
               key={m}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => { setMode(m); setNotice(undefined); }}
+              onPress={() => changeMode(m)}
               style={{
                 minHeight: 40,
                 paddingHorizontal: 14,
