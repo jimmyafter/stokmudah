@@ -158,6 +158,10 @@ export const ms: Record<TKey, string> = {
   'mode.expiry': 'Luput',
   'mode.receipt': 'Resit',
 
+  'add.discardTitle': 'Buang item ini?',
+  'add.discardBody': 'Anda sudah mula menambah item. Jika keluar sekarang, apa yang anda isi akan hilang.',
+  'add.keepEditing': 'Teruskan mengisi',
+  'add.discard': 'Buang',
   'add.name': 'Nama',
   'add.namePlaceholder': 'cth. Susu segar 1L',
   'add.suggest': 'Anda sudah ada ini. Ketik untuk guna semula:',

@@ -156,6 +156,10 @@ export const en = {
   'mode.expiry': 'Expiry',
   'mode.receipt': 'Receipt',
 
+  'add.discardTitle': 'Discard this item?',
+  'add.discardBody': "You've started adding an item. If you leave now, what you've entered will be lost.",
+  'add.keepEditing': 'Keep editing',
+  'add.discard': 'Discard',
   'add.name': 'Name',
   'add.namePlaceholder': 'e.g. Fresh milk 1L',
   'add.suggest': 'You already have these. Tap to reuse:',

@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, usePreventRemove } from 'expo-router';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ChipScroller } from '@/components/chip-scroller';
 import { DateInput } from '@/components/date-input';
+import { DiscardSheet } from '@/components/discard-sheet';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
 import { PlacePicker } from '@/components/place-picker';
@@ -90,6 +91,60 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const [price, setPrice] = useState('');
   const [missingName, setMissingName] = useState(false);
 
+  // Warn before losing what was typed. A scanned form counts as started too, since the scan is already spent.
+  const started =
+    name.trim() !== '' ||
+    !!barcode ||
+    !!pickedBarcode ||
+    !!itemPhoto ||
+    !!initialExpiry ||
+    count !== 1 ||
+    unitChoice !== 'pack' ||
+    level !== 1 ||
+    category !== (initialCategory ?? 'pantry') ||
+    location !== 'kitchen' ||
+    expiry !== 'none' ||
+    dateText !== '' ||
+    price !== '';
+  const [leaving, setLeaving] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  // What to run once the guard is switched off (after Discard, or after a successful save).
+  const afterLeave = useRef<(() => void) | null>(null);
+  // Set when the system back button or a swipe was caught, so Discard can carry it on.
+  const pendingNav = useRef<(() => void) | null>(null);
+  usePreventRemove(started && !leaving, ({ repeat }) => {
+    pendingNav.current = repeat;
+    setAskDiscard(true);
+  });
+  useEffect(() => {
+    if (!leaving || !afterLeave.current) return;
+    const run = afterLeave.current;
+    afterLeave.current = null;
+    run();
+  }, [leaving]);
+
+  function leave(action: () => void) {
+    afterLeave.current = action;
+    setLeaving(true);
+  }
+
+  function keepEditing() {
+    pendingNav.current = null;
+    setAskDiscard(false);
+  }
+
+  function discard() {
+    const nav = pendingNav.current;
+    pendingNav.current = null;
+    setAskDiscard(false);
+    leave(nav ?? onCancel);
+  }
+
+  function cancel() {
+    if (started) setAskDiscard(true);
+    else onCancel();
+  }
+
   // Suggest items you already track while typing, so a repeat purchase is one tap.
   const suggestions = useMemo(() => {
     const query = name.trim().toLowerCase();
@@ -115,6 +170,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       return;
     }
     const parsed = parseFloat(price.replace(',', '.'));
+    leave(() =>
     onSave({
       name,
       barcode: barcode ?? pickedBarcode,
@@ -128,7 +184,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       photoFull: itemPhotoFull,
       expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiry === 'scanned' ? initialExpiry : expiryDate(expiry),
       price: Number.isFinite(parsed) ? parsed : undefined,
-    });
+    }));
   }
 
   return (
@@ -136,7 +192,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       insetBottom
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onCancel} />
+          <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={cancel} />
           <Button label={t('add.saveItem')} style={{ flex: 2 }} onPress={save} />
         </View>
       }>
@@ -356,6 +412,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           fontSize: 15,
         }}
       />
+      <DiscardSheet visible={askDiscard} onKeep={keepEditing} onDiscard={discard} />
     </Screen>
   );
 }
