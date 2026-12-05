@@ -1,9 +1,12 @@
+import * as Haptics from 'expo-haptics';
+import { usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, TextInput, View } from 'react-native';
 
 import { EXPIRY, expiryDate, type ExpiryChoice } from '@/components/add-item-form';
 import { Button } from '@/components/button';
 import { ChipScroller } from '@/components/chip-scroller';
+import { ConfirmSheet } from '@/components/confirm-sheet';
 import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
 import { LevelSlider } from '@/components/level-slider';
@@ -56,6 +59,36 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
   const changed = delta !== 0 || levelChanged;
   const blocked = delta > 0 && expiry === 'manual' && !manualDate;
 
+  // Leaving with unsaved changes (Cancel, the back button or a swipe-back) asks first.
+  const [leaving, setLeaving] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  const afterLeave = useRef<(() => void) | null>(null);
+  const pendingNav = useRef<(() => void) | null>(null);
+  usePreventRemove(changed && !leaving, ({ repeat }) => {
+    pendingNav.current = repeat;
+    setAskDiscard(true);
+  });
+  useEffect(() => {
+    if (!leaving || !afterLeave.current) return;
+    const run = afterLeave.current;
+    afterLeave.current = null;
+    run();
+  }, [leaving]);
+  function leave(action: () => void) {
+    afterLeave.current = action;
+    setLeaving(true);
+  }
+  function discard() {
+    const nav = pendingNav.current;
+    pendingNav.current = null;
+    setAskDiscard(false);
+    leave(nav ?? onClose);
+  }
+  function cancel() {
+    if (changed) setAskDiscard(true);
+    else onClose();
+  }
+
   function save() {
     if (!changed || blocked) return;
     if (delta > 0) {
@@ -104,14 +137,6 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
           ? { text: t('update.sumLevel', { level: levelLabel(t, level).toLowerCase() }), bg: theme.primarySoft, fg: theme.primaryDark }
           : { text: t('update.sumNone'), bg: theme.track, fg: theme.textMuted };
 
-  const round = {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as const;
-
   return (
     <View style={{ gap: 12 }}>
       <Text variant="h2">{t('update.title')}</Text>
@@ -134,29 +159,24 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
           {t('update.question', { unit: unitLc })}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${unitPlural(t, item.unit)} −`}
+          <RoundButton
+            kind="minus"
+            label={`${unitPlural(t, item.unit)} −`}
             disabled={qty <= 0}
             onPress={() => setQty((n) => Math.max(0, n - 1))}
-            style={[round, { backgroundColor: 'rgba(255,255,255,0.16)', opacity: qty <= 0 ? 0.4 : 1 }]}>
-            <Text weight={700} style={{ color: '#FFFFFF', fontSize: 32, lineHeight: 36 }}>
-              −
+          />
+          <Bump value={qty}>
+            <Text weight={800} style={{ color: '#FFFFFF', fontSize: 56, lineHeight: 64, minWidth: 70, textAlign: 'center' }}>
+              {qty}
             </Text>
-          </Pressable>
-          <Text weight={800} style={{ color: '#FFFFFF', fontSize: 56, lineHeight: 64, minWidth: 70, textAlign: 'center' }}>
-            {qty}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${unitPlural(t, item.unit)} +`}
+          </Bump>
+          <RoundButton
+            kind="plus"
+            label={`${unitPlural(t, item.unit)} +`}
+            filled
             disabled={qty >= 99}
             onPress={() => setQty((n) => Math.min(99, n + 1))}
-            style={[round, { backgroundColor: '#FFFFFF', opacity: qty >= 99 ? 0.4 : 1 }]}>
-            <Text weight={700} style={{ color: HERO, fontSize: 32, lineHeight: 36 }}>
-              +
-            </Text>
-          </Pressable>
+          />
         </View>
         <View style={{ backgroundColor: tag.bg, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 14 }}>
           <Text weight={800} style={{ color: tag.fg, fontSize: 14, lineHeight: 18 }}>
@@ -255,9 +275,21 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
+        <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={cancel} />
         <Button label={t('update.save')} style={{ flex: 2 }} disabled={!changed || blocked} onPress={save} />
       </View>
+      <ConfirmSheet
+        visible={askDiscard}
+        title={t('update.discardTitle')}
+        body={t('update.discardBody')}
+        keepLabel={t('update.keepUpdating')}
+        confirmLabel={t('add.discard')}
+        onKeep={() => {
+          pendingNav.current = null;
+          setAskDiscard(false);
+        }}
+        onConfirm={discard}
+      />
     </View>
   );
 }
@@ -325,4 +357,70 @@ function Pulse({ children }: { children: React.ReactNode }) {
       </View>
     </View>
   );
+}
+
+/**
+ * The big − and + buttons. Pressing one shrinks it a little and springs back, gives a light tap
+ * on the phone, and the + is solid white while the − is see-through so they are easy to tell apart.
+ * The sign is drawn from two bars, so it is always dead centre in the circle.
+ */
+function RoundButton({
+  kind,
+  label,
+  filled,
+  disabled,
+  onPress,
+}: {
+  kind: 'plus' | 'minus';
+  label: string;
+  filled?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const press = (to: number, bounciness: number) =>
+    Animated.spring(scale, { toValue: to, speed: 40, bounciness, useNativeDriver: true }).start();
+  const ink = filled ? HERO : '#FFFFFF';
+  const bar = { position: 'absolute', backgroundColor: ink, borderRadius: 2 } as const;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      hitSlop={8}
+      onPressIn={() => press(0.86, 0)}
+      onPressOut={() => press(1, 10)}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}>
+      <Animated.View
+        style={{
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          backgroundColor: filled ? '#FFFFFF' : 'rgba(255,255,255,0.16)',
+          opacity: disabled ? 0.4 : 1,
+          transform: [{ scale }],
+        }}>
+        <View style={[bar, { left: 19, top: 28.5, width: 22, height: 3 }]} />
+        {kind === 'plus' ? <View style={[bar, { left: 28.5, top: 19, width: 3, height: 22 }]} /> : null}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Makes the number pop (shrink, then spring back) each time it changes. */
+function Bump({ value, children }: { value: number; children: React.ReactNode }) {
+  const pop = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    pop.setValue(0.8);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [value, pop]);
+  return <Animated.View style={{ transform: [{ scale: pop }] }}>{children}</Animated.View>;
 }
