@@ -106,6 +106,8 @@ export const en = {
   'update.startOver': 'Start over',
   'update.save': 'Save update',
   'item.throwAway': 'Throw away',
+  'item.throwOne': 'Throw away 1 {unit}',
+  'item.throwNote': 'Takes off 1 {unit} and counts it as wasted, not used.',
   'item.notFound': 'This item no longer exists.',
   'item.edit': 'Edit item',
   'date.placeholder': 'DD/MM/YYYY',

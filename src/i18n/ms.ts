@@ -108,6 +108,8 @@ export const ms: Record<TKey, string> = {
   'update.startOver': 'Mula semula',
   'update.save': 'Simpan kemas kini',
   'item.throwAway': 'Buang',
+  'item.throwOne': 'Buang 1 {unit}',
+  'item.throwNote': 'Mengurangkan 1 {unit} dan dikira sebagai dibazirkan, bukan digunakan.',
   'item.notFound': 'Barang ini sudah tiada.',
   'item.edit': 'Ubah barang',
   'date.placeholder': 'HH/BB/TTTT',

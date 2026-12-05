@@ -69,6 +69,7 @@ export default function ItemDetail() {
     (a.expiry ?? '9999-12-31').localeCompare(b.expiry ?? '9999-12-31'),
   );
   const locale = language === 'ms' ? 'ms-MY' : 'en-MY';
+  const unitWord = unitSingular(t, item.unit).toLowerCase();
 
   return (
     <Screen
@@ -248,19 +249,18 @@ export default function ItemDetail() {
 
       <ItemInfoRow item={item} />
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ alignItems: 'center', gap: 2 }}>
         <Button
           label={t('item.update')}
-          icon={<Icon name="updown" color={theme.onPrimary} size={20} strokeWidth={1.6} />}
-          style={{ flex: 1 }}
+          icon={<Icon name="updown" color={theme.onPrimary} size={22} strokeWidth={1.6} />}
+          style={{ alignSelf: 'stretch', minHeight: 56 }}
           onPress={() => router.push({ pathname: '/update/[id]', params: { id: item.id } })}
         />
-        <Button
-          label={t('item.throwAway')}
-          variant="danger"
-          icon={<Icon name="trash" color={theme.redText} size={19} />}
-          style={{ flex: 1 }}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('item.throwOne', { unit: unitWord })}
           disabled={item.quantity <= 0}
+          hitSlop={6}
           onPress={() => {
             const undo = removePack(item.id, 'thrown');
             afterAnim.current = undo
@@ -268,7 +268,23 @@ export default function ItemDetail() {
               : null;
             setUsedAnim('thrown');
           }}
-        />
+          style={({ pressed }) => ({
+            minHeight: 44,
+            paddingHorizontal: 14,
+            marginTop: 4,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            opacity: item.quantity <= 0 ? 0.4 : pressed ? 0.6 : 1,
+          })}>
+          <Icon name="trash" color={theme.redText} size={18} />
+          <Text weight={800} color="redText" style={{ fontSize: 15 }}>
+            {t('item.throwOne', { unit: unitWord })}
+          </Text>
+        </Pressable>
+        <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: -2 }}>
+          {t('item.throwNote', { unit: unitWord })}
+        </Text>
       </View>
 
       <Text variant="h2" style={{ marginTop: 6 }}>
