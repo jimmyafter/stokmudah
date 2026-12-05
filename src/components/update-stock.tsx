@@ -172,7 +172,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
       : delta < 0
         ? { text: t('update.sumUsed', { n: -delta, from: item.quantity, to: qty }), bg: '#FFF1D6', fg: '#7A4B00' }
         : levelChanged
-          ? { text: t('update.sumLevel', { level: levelLabel(t, level).toLowerCase() }), bg: theme.primarySoft, fg: theme.primaryDark }
+          ? { text: t('update.sumLevel', { unit: priceUnit, level: levelLabel(t, level).toLowerCase() }), bg: theme.primarySoft, fg: theme.primaryDark }
           : { text: t('update.sumNone'), bg: theme.track, fg: theme.textMuted };
 
   return (
@@ -239,7 +239,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
         <View style={{ gap: 4, paddingHorizontal: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text variant="h3" style={{ flex: 1 }}>
-              {t('update.howFull')}
+              {t('update.howFull', { unit: priceUnit })}
             </Text>
             <Text weight={800} color="primaryDark">
               {levelLabel(t, level)}
@@ -253,7 +253,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
         <Pulse>
           <View style={{ gap: 2 }}>
             <Text weight={800} color="primaryDark" style={{ fontSize: 17, lineHeight: 22 }}>
-              {t('update.newTitle', { n: delta })}
+              {t('update.newTitle', { n: delta, unit: delta === 1 ? priceUnit : unitLc })}
             </Text>
             <Text variant="body" color="textMuted" weight={600}>
               {t('update.newBody')}

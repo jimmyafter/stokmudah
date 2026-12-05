@@ -334,7 +334,7 @@ export default function ItemDetail() {
       />
         </>
       )}
-      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => {
+      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} unit={unitSingular(t, item.unit).toLowerCase()} onDone={() => {
           setUsedAnim(null);
           const pending = afterAnim.current;
           afterAnim.current = null;

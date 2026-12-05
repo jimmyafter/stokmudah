@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { levelLabel } from '@/i18n';
-import { isCountedWhole, unitPlural } from '@/lib/units';
+import { isCountedWhole, unitPlural, unitSingular } from '@/lib/units';
 import { unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Item } from '@/types';
@@ -16,10 +16,11 @@ export function ItemInfoRow({ item }: { item: Item }) {
   const theme = useTheme();
   const { t } = useInventory();
   const whole = isCountedWhole(item.unit);
+  const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   const current = t('item.current', { unit: unitPlural(t, item.unit).toLowerCase() });
   const columns = [
-    ...(whole ? [] : [{ label: t('item.open'), value: levelLabel(t, item.level) }]),
-    { label: current.charAt(0).toUpperCase() + current.slice(1), value: String(item.quantity) },
+    ...(whole ? [] : [{ label: cap(t('item.open', { unit: unitSingular(t, item.unit).toLowerCase() })), value: levelLabel(t, item.level) }]),
+    { label: cap(current), value: String(item.quantity) },
     { label: t('item.unitsLeft'), value: unitsLeft(item).toFixed(1) },
   ];
   return (

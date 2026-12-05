@@ -9,6 +9,7 @@ import { useToast } from '@/components/toast';
 import { UpdateStock } from '@/components/update-stock';
 import { UsedAnimation } from '@/components/used-animation';
 import { placeName } from '@/lib/places';
+import { unitPlural, unitSingular } from '@/lib/units';
 import { useInventory } from '@/store/inventory';
 
 /**
@@ -59,6 +60,7 @@ export default function UpdateScreen() {
         visible={animCount !== null}
         kind="used"
         count={animCount ?? 1}
+        unit={(animCount === 1 ? unitSingular(t, item.unit) : unitPlural(t, item.unit)).toLowerCase()}
         onDone={() => {
           setAnimCount(null);
           const pending = afterAnim.current;
