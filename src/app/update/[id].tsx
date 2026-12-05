@@ -36,19 +36,23 @@ export default function UpdateScreen() {
   }
 
   return (
-    <Screen insetBottom insetTop={false} contentStyle={{ paddingTop: 28 }}>
-      <View style={{ gap: 3 }}>
-        <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>
-          {item.name}
-        </Text>
-        <Text variant="small" color="textMuted">
-          {t(`cat.${item.category}` as const)} · {placeName(t, settings.places, item.location)}
-        </Text>
-      </View>
-      <ItemInfoRow item={item} />
+    <>
       <UpdateStock
         item={item}
         onClose={() => router.back()}
+        header={
+          <>
+            <View style={{ gap: 3 }}>
+              <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>
+                {item.name}
+              </Text>
+              <Text variant="small" color="textMuted">
+                {t(`cat.${item.category}` as const)} · {placeName(t, settings.places, item.location)}
+              </Text>
+            </View>
+            <ItemInfoRow item={item} />
+          </>
+        }
         onUsed={(count, undo) => {
           afterAnim.current = undo
             ? { undo, message: t('toast.used', { name: item.name, n: count, qty: Math.max(0, item.quantity - count) }) }
@@ -69,6 +73,6 @@ export default function UpdateScreen() {
           if (pending) toast.show({ message: pending.message, actionLabel: t('toast.undo'), onAction: pending.undo });
         }}
       />
-    </Screen>
+    </>
   );
 }

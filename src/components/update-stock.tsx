@@ -7,6 +7,7 @@ import { EXPIRY, expiryDate, type ExpiryChoice } from '@/components/add-item-for
 import { Button } from '@/components/button';
 import { ChipScroller } from '@/components/chip-scroller';
 import { ConfirmSheet } from '@/components/confirm-sheet';
+import { Screen } from '@/components/screen';
 import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
 import { LevelSlider } from '@/components/level-slider';
@@ -26,6 +27,8 @@ interface UpdateStockProps {
   onClose: () => void;
   /** Packs went down: the screen plays the "used" animation, shows the Undo message and closes. */
   onUsed: (count: number, undo: (() => void) | undefined) => void;
+  /** Shown at the top of the scrolling panel (the item name and its current numbers). */
+  header?: React.ReactNode;
 }
 
 /** The big card stays dark green in light and dark mode, so white text always reads. */
@@ -38,7 +41,7 @@ const HERO = '#1F5C4B';
  *  - fewer packs: used (logged as used, counts in Weekly use)
  *  - same packs, different open-pack level: a recount
  */
-export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
+export function UpdateStock({ item, onClose, onUsed, header }: UpdateStockProps) {
   const theme = useTheme();
   const { t, addPurchase, removePack, countItem } = useInventory();
   const toast = useToast();
@@ -92,8 +95,14 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
     run();
   }, [leaving]);
   // Keep what was typed while there are changes, so closing by accident does not lose it.
+  const skipFirst = useRef(!!draft);
   useEffect(() => {
     if (leaving) return;
+    // A draft that was just restored keeps its original time, so it can still expire.
+    if (skipFirst.current) {
+      skipFirst.current = false;
+      return;
+    }
     if (changed) setDraft(item.id, { itemQuantity: item.quantity, qty, pickedLevel, expiry, dateText, price });
     else clearDraft(item.id);
   }, [leaving, changed, item.id, item.quantity, qty, pickedLevel, expiry, dateText, price]);
@@ -175,16 +184,32 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
           ? { text: t('update.sumLevel', { unit: priceUnit, level: levelLabel(t, level).toLowerCase() }), bg: theme.primarySoft, fg: theme.primaryDark }
           : { text: t('update.sumNone'), bg: theme.track, fg: theme.textMuted };
 
+  const footer = (
+    <>
+      <View style={{ backgroundColor: summary.bg, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <Text variant="small" weight={700} style={{ color: summary.fg }}>
+          {summary.text}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={cancel} />
+        <Button label={t('update.save')} style={{ flex: 2 }} disabled={!changed || blocked} onPress={save} />
+      </View>
+    </>
+  );
+
   return (
-    <View style={{ gap: 12 }}>
+    // The summary and the Cancel / Save buttons stay pinned at the bottom while the panel scrolls.
+    <Screen insetBottom insetTop={false} contentStyle={{ paddingTop: 28 }} footer={footer}>
+      {header}
       <Text variant="h2">{t('update.title')}</Text>
       {restored && changed ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: theme.primarySoft, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14 }}>
-          <Text variant="small" weight={700} color="primaryDark" style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: theme.amberSoft, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
+          <Text variant="small" weight={700} color="amberText" style={{ flex: 1 }}>
             {t('update.restored')}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('update.startOver')} hitSlop={8} onPress={startOver}>
-            <Text variant="small" weight={800} color="primaryDark">
+            <Text variant="small" weight={800} color="amberText" style={{ textDecorationLine: 'underline' }}>
               {t('update.startOver')}
             </Text>
           </Pressable>
@@ -319,15 +344,6 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
         </Text>
       ) : null}
 
-      <View style={{ backgroundColor: summary.bg, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
-        <Text variant="small" weight={700} style={{ color: summary.fg }}>
-          {summary.text}
-        </Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={cancel} />
-        <Button label={t('update.save')} style={{ flex: 2 }} disabled={!changed || blocked} onPress={save} />
-      </View>
       <ConfirmSheet
         visible={askDiscard}
         title={t('update.discardTitle')}
@@ -340,7 +356,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
         }}
         onConfirm={discard}
       />
-    </View>
+    </Screen>
   );
 }
 
