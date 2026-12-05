@@ -268,7 +268,7 @@ export default function ItemDetail() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
           label={t('item.update')}
-          icon={<Icon name="refresh" color={theme.onPrimary} size={19} />}
+          icon={<Icon name="updown" color={theme.onPrimary} size={20} strokeWidth={1.6} />}
           style={{ flex: 1 }}
           onPress={() => setUpdating(true)}
         />
