@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, TextInput, View } from 
 
 import { EXPIRY, expiryDate, type ExpiryChoice } from '@/components/add-item-form';
 import { Button } from '@/components/button';
+import { ChipScroller } from '@/components/chip-scroller';
 import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
 import { LevelSlider } from '@/components/level-slider';
@@ -191,7 +192,8 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
           <Text variant="label" color="textMuted">
             {t('add.expiry')}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {/* The box has 2.5 border + 14 padding, so the row bleeds 16 to touch its edges. */}
+          <ChipScroller selectedIndex={EXPIRY.findIndex((c) => c.id === expiry)} bleed={16} fadeColor={theme.primarySoft}>
             {EXPIRY.map((choice) => (
               <Chip
                 key={choice.id}
@@ -203,7 +205,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
                 }}
               />
             ))}
-          </View>
+          </ChipScroller>
           <DateInput
             text={dateText}
             label={t('add.typeDate')}
@@ -313,6 +315,7 @@ function Pulse({ children }: { children: React.ReactNode }) {
           gap: 8,
           backgroundColor: theme.primarySoft,
           borderWidth: 2.5,
+          overflow: 'hidden',
           borderColor: theme.primary,
           borderRadius: 22,
           paddingVertical: 12,

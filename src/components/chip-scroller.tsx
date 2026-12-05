@@ -17,10 +17,12 @@ interface ChipScrollerProps {
   selectedIndex?: number;
   /** Side padding of the screen. The row runs edge to edge and lines up with the content. */
   bleed?: number;
+  /** Colour behind the row, for the fade on the right edge (default: the screen background). */
+  fadeColor?: string;
 }
 
 /** One line of chips that slides sideways. A soft fade on the right edge hints that there is more. */
-export function ChipScroller({ children, selectedIndex = -1, bleed = 20 }: ChipScrollerProps) {
+export function ChipScroller({ children, selectedIndex = -1, bleed = 20, fadeColor }: ChipScrollerProps) {
   const theme = useTheme();
   const scroller = useRef<ScrollViewInstance>(null);
   const xs = useRef<number[]>([]);
@@ -62,8 +64,8 @@ export function ChipScroller({ children, selectedIndex = -1, bleed = 20 }: ChipS
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id="chipFade" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={theme.bg} stopOpacity={0} />
-                <Stop offset="0.85" stopColor={theme.bg} stopOpacity={1} />
+                <Stop offset="0" stopColor={fadeColor ?? theme.bg} stopOpacity={0} />
+                <Stop offset="0.85" stopColor={fadeColor ?? theme.bg} stopOpacity={1} />
               </LinearGradient>
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#chipFade)" />
