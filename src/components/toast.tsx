@@ -82,13 +82,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               borderRadius: 26,
               paddingLeft: 20,
               paddingRight: toast.actionLabel ? 8 : 20,
-              backgroundColor: theme.deep,
+              backgroundColor: theme.amberSoft,
+              borderWidth: 1.5,
+              borderColor: theme.amber,
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
               ...Shadow.card,
             }}>
-            <Text variant="body" weight={700} numberOfLines={2} style={{ flex: 1, color: theme.onDeep }}>
+            <Text variant="body" weight={700} numberOfLines={2} style={{ flex: 1, color: theme.amberText }}>
               {toast.message}
             </Text>
             {toast.actionLabel ? (
@@ -100,7 +102,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   hide();
                 }}
                 style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-                <Text variant="body" weight={800} style={{ color: '#9FE0C6' }}>
+                <Text variant="body" weight={800} style={{ color: theme.amberText, textDecorationLine: 'underline' }}>
                   {toast.actionLabel}
                 </Text>
               </Pressable>
