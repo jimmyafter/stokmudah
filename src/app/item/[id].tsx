@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
@@ -41,6 +41,16 @@ export default function ItemDetail() {
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [updating, setUpdating] = useState(false);
+  // The sheet opens at about 60% of the screen. While Update is open it goes to full height so
+  // the whole panel is visible; it can still be dragged down or dismissed as usual.
+  const navigation = useNavigation();
+  const sheetTouched = useRef(false);
+  useEffect(() => {
+    // Leave the layout's own options alone until Update is opened for the first time.
+    if (!updating && !sheetTouched.current) return;
+    sheetTouched.current = true;
+    navigation.setOptions({ sheetAllowedDetents: updating ? [1] : [0.62, 1] });
+  }, [navigation, updating]);
   const [usedCount, setUsedCount] = useState(1);
   const [askDelete, setAskDelete] = useState(false);
   const [usedAnim, setUsedAnim] = useState<'used' | 'thrown' | null>(null);
