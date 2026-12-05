@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { EXPIRY, expiryDate, type ExpiryChoice } from '@/components/add-item-form';
 import { Button } from '@/components/button';
@@ -64,10 +64,21 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
   const [askDiscard, setAskDiscard] = useState(false);
   const afterLeave = useRef<(() => void) | null>(null);
   const pendingNav = useRef<(() => void) | null>(null);
-  usePreventRemove(changed && !leaving, ({ repeat }) => {
+  // iPhone: a swipe-down is caught natively and can be stopped, so the guard works as usual.
+  usePreventRemove(Platform.OS === 'ios' && changed && !leaving, ({ repeat }) => {
     pendingNav.current = repeat;
     setAskDiscard(true);
   });
+  // Android: a sheet cannot be stopped once it starts closing (usePreventRemove would break the
+  // navigation state), so the back button is caught here instead. Dragging the sheet down closes it.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !changed || leaving) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setAskDiscard(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [changed, leaving]);
   useEffect(() => {
     if (!leaving || !afterLeave.current) return;
     const run = afterLeave.current;
