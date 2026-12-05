@@ -266,10 +266,16 @@ export default function ItemDetail() {
       <InfoRow item={item} />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button label={t('item.update')} style={{ flex: 2 }} onPress={() => setUpdating(true)} />
+        <Button
+          label={t('item.update')}
+          icon={<Icon name="refresh" color={theme.onPrimary} size={19} />}
+          style={{ flex: 1 }}
+          onPress={() => setUpdating(true)}
+        />
         <Button
           label={t('item.throwAway')}
           variant="danger"
+          icon={<Icon name="trash" color={theme.redText} size={19} />}
           style={{ flex: 1 }}
           disabled={item.quantity <= 0}
           onPress={() => {

@@ -114,7 +114,7 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text variant="h2">{t('item.update')}</Text>
+      <Text variant="h2">{t('update.title')}</Text>
 
       <View
         style={{

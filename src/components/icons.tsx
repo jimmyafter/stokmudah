@@ -16,6 +16,7 @@ export type IconName =
   | 'calendar'
   | 'trash'
   | 'edit'
+  | 'refresh'
   | 'chevron-up'
   | 'chevron-down'
   | 'chevron-right'
@@ -154,6 +155,8 @@ function glyph(name: IconName) {
           <Path d="M3 10h18M8 3v4M16 3v4" />
         </>
       );
+    case 'refresh':
+      return <Path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18.5 2.5v4h-4M5.5 21.5v-4h4" />;
     case 'edit':
       return <Path d="M4 20h4L19 9l-4-4L4 16z" />;
     case 'trash':

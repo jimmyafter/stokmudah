@@ -46,7 +46,7 @@ export function Button({ label, variant = 'primary', icon, small, disabled, styl
       {...rest}>
       <View style={styles.row}>
         {icon}
-        <Text variant="h3" weight={800} style={{ color: look.fg, fontSize: small ? 14 : 16 }}>
+        <Text variant="h3" weight={800} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: look.fg, fontSize: small ? 14 : 16, flexShrink: 1 }}>
           {label}
         </Text>
       </View>
