@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, TextInput, View } from 'react-native';
+
+import { EXPIRY, expiryDate, type ExpiryChoice } from '@/components/add-item-form';
+import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
+import { DateInput } from '@/components/date-input';
+import { LevelSlider } from '@/components/level-slider';
+import { Text } from '@/components/text';
+import { useToast } from '@/components/toast';
+import { fontFor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { levelLabel } from '@/i18n';
+import { parseUserDate } from '@/lib/dates';
+import { isCountedWhole, unitPlural, unitSingular } from '@/lib/units';
+import { useInventory } from '@/store/inventory';
+import type { Item } from '@/types';
+
+interface UpdateStockProps {
+  item: Item;
+  onClose: () => void;
+  /** Packs went down: the item page plays the "used" animation and shows the Undo message. */
+  onUsed: (count: number, undo: (() => void) | undefined) => void;
+}
+
+/** The big card stays dark green in light and dark mode, so white text always reads. */
+const HERO = '#1F5C4B';
+
+/**
+ * One "Update" panel instead of Count now, Bought more and Used it. The user only sets how many
+ * packs they have now, and the panel works out what that means:
+ *  - more packs: bought more (asks for expiry and price, saved as a new batch)
+ *  - fewer packs: used (logged as used, counts in Weekly use)
+ *  - same packs, different open-pack level: a recount
+ */
+export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
+  const theme = useTheme();
+  const { t, addPurchase, removePack, countItem } = useInventory();
+  const toast = useToast();
+  const whole = isCountedWhole(item.unit);
+  const [qty, setQty] = useState(item.quantity);
+  const [pickedLevel, setPickedLevel] = useState<number | null>(null);
+  const [expiry, setExpiry] = useState<ExpiryChoice | 'manual'>('none');
+  const [dateText, setDateText] = useState('');
+  const [price, setPrice] = useState(item.price !== undefined ? item.price.toFixed(2) : '');
+  const manualDate = parseUserDate(dateText);
+
+  const delta = qty - item.quantity;
+  const unitLc = unitPlural(t, item.unit).toLowerCase();
+  const priceUnit = unitSingular(t, item.unit).toLowerCase();
+  // When packs go down the next sealed pack becomes the open one, so it starts full.
+  const level = pickedLevel ?? (delta < 0 ? 1 : item.level);
+  const showLevel = !whole && delta <= 0 && qty > 0;
+  const levelChanged = showLevel && delta === 0 && pickedLevel !== null && pickedLevel !== item.level;
+  const changed = delta !== 0 || levelChanged;
+  const blocked = delta > 0 && expiry === 'manual' && !manualDate;
+
+  function save() {
+    if (!changed || blocked) return;
+    if (delta > 0) {
+      const parsed = parseFloat(price.replace(',', '.'));
+      const result = addPurchase({
+        name: item.name,
+        barcode: item.barcode,
+        category: item.category,
+        location: item.location,
+        packs: delta,
+        unit: item.unit,
+        perCarton: item.perCarton,
+        level: 1,
+        expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiryDate(expiry),
+        price: Number.isFinite(parsed) ? parsed : undefined,
+      });
+      toast.show({
+        message: t('toast.updated', { name: result.name, qty: result.quantity, unit: unitLc }),
+        actionLabel: t('toast.undo'),
+        onAction: result.undo,
+      });
+      onClose();
+    } else if (delta < 0) {
+      onUsed(-delta, removePack(item.id, 'used', -delta, showLevel ? level : undefined));
+      onClose();
+    } else {
+      countItem(item.id, item.quantity, level);
+      toast.show({ message: t('toast.updated', { name: item.name, qty: item.quantity, unit: unitLc }) });
+      onClose();
+    }
+  }
+
+  const tag =
+    delta > 0
+      ? { text: t('update.bought', { n: delta }), bg: '#DDF1E6', fg: '#14573F' }
+      : delta < 0
+        ? { text: t('update.used', { n: -delta }), bg: '#FFF1D6', fg: '#7A4B00' }
+        : { text: t('update.now', { n: item.quantity }), bg: 'rgba(255,255,255,0.18)', fg: '#FFFFFF' };
+
+  const summary =
+    delta > 0
+      ? { text: t('update.sumBought', { n: delta, from: item.quantity, to: qty }), bg: '#DDF1E6', fg: '#14573F' }
+      : delta < 0
+        ? { text: t('update.sumUsed', { n: -delta, from: item.quantity, to: qty }), bg: '#FFF1D6', fg: '#7A4B00' }
+        : levelChanged
+          ? { text: t('update.sumLevel', { level: levelLabel(t, level).toLowerCase() }), bg: theme.primarySoft, fg: theme.primaryDark }
+          : { text: t('update.sumNone'), bg: theme.track, fg: theme.textMuted };
+
+  const round = {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as const;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Text variant="h2">{t('item.update')}</Text>
+
+      <View
+        style={{
+          backgroundColor: HERO,
+          borderRadius: 28,
+          paddingVertical: 18,
+          paddingHorizontal: 18,
+          alignItems: 'center',
+          gap: 12,
+          shadowColor: HERO,
+          shadowOpacity: 0.28,
+          shadowRadius: 24,
+          shadowOffset: { width: 0, height: 10 },
+          elevation: 6,
+        }}>
+        <Text weight={800} style={{ color: '#FFFFFF', fontSize: 20, lineHeight: 26, textAlign: 'center' }}>
+          {t('update.question', { unit: unitLc })}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${unitPlural(t, item.unit)} −`}
+            disabled={qty <= 0}
+            onPress={() => setQty((n) => Math.max(0, n - 1))}
+            style={[round, { backgroundColor: 'rgba(255,255,255,0.16)', opacity: qty <= 0 ? 0.4 : 1 }]}>
+            <Text weight={700} style={{ color: '#FFFFFF', fontSize: 32, lineHeight: 36 }}>
+              −
+            </Text>
+          </Pressable>
+          <Text weight={800} style={{ color: '#FFFFFF', fontSize: 56, lineHeight: 64, minWidth: 70, textAlign: 'center' }}>
+            {qty}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${unitPlural(t, item.unit)} +`}
+            disabled={qty >= 99}
+            onPress={() => setQty((n) => Math.min(99, n + 1))}
+            style={[round, { backgroundColor: '#FFFFFF', opacity: qty >= 99 ? 0.4 : 1 }]}>
+            <Text weight={700} style={{ color: HERO, fontSize: 32, lineHeight: 36 }}>
+              +
+            </Text>
+          </Pressable>
+        </View>
+        <View style={{ backgroundColor: tag.bg, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 14 }}>
+          <Text weight={800} style={{ color: tag.fg, fontSize: 14, lineHeight: 18 }}>
+            {tag.text}
+          </Text>
+        </View>
+      </View>
+
+      {showLevel ? (
+        <View style={{ gap: 4, paddingHorizontal: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text variant="h3" style={{ flex: 1 }}>
+              {t('update.howFull')}
+            </Text>
+            <Text weight={800} color="primaryDark">
+              {levelLabel(t, level)}
+            </Text>
+          </View>
+          <LevelSlider level={level} onChange={setPickedLevel} />
+        </View>
+      ) : null}
+
+      {delta > 0 ? (
+        <Pulse>
+          <View style={{ gap: 2 }}>
+            <Text weight={800} color="primaryDark" style={{ fontSize: 17, lineHeight: 22 }}>
+              {t('update.newTitle', { n: delta })}
+            </Text>
+            <Text variant="body" color="textMuted" weight={600}>
+              {t('update.newBody')}
+            </Text>
+          </View>
+          <Text variant="label" color="textMuted">
+            {t('add.expiry')}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {EXPIRY.map((choice) => (
+              <Chip
+                key={choice.id}
+                label={t(choice.key)}
+                selected={expiry === choice.id}
+                onPress={() => {
+                  setExpiry(choice.id);
+                  setDateText('');
+                }}
+              />
+            ))}
+          </View>
+          <DateInput
+            text={dateText}
+            label={t('add.typeDate')}
+            onChangeText={(value) => {
+              setDateText(value);
+              if (parseUserDate(value)) setExpiry('manual');
+            }}
+          />
+          <Text variant="label" color="textMuted">
+            {t('add.pricePer', { unit: priceUnit })}
+          </Text>
+          <TextInput
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+            placeholderTextColor={theme.textMuted}
+            accessibilityLabel={t('add.pricePer', { unit: priceUnit })}
+            style={{
+              minHeight: 48,
+              paddingHorizontal: 14,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: theme.border,
+              backgroundColor: theme.surface,
+              color: theme.text,
+              fontFamily: fontFor(600),
+              fontSize: 15,
+            }}
+          />
+        </Pulse>
+      ) : null}
+
+      {delta < 0 ? (
+        <Text variant="small" color="textMuted" style={{ paddingHorizontal: 4 }}>
+          {t('update.throwHintA')}{' '}
+          <Text variant="small" weight={800} color="redText">
+            {t('item.throwAway')}
+          </Text>
+          .
+        </Text>
+      ) : null}
+
+      <View style={{ backgroundColor: summary.bg, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <Text variant="small" weight={700} style={{ color: summary.fg }}>
+          {summary.text}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
+        <Button label={t('update.save')} style={{ flex: 2 }} disabled={!changed || blocked} onPress={save} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The "new packs" box. A soft ring spreads out from its outline about every 1.8 seconds, so the
+ * user notices it needs an expiry date. With reduce-motion on, the ring stays still.
+ */
+function Pulse({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const wave = useRef(new Animated.Value(0)).current;
+  const [still, setStill] = useState(false);
+
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | undefined;
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled) return;
+      if (reduce) {
+        setStill(true);
+        return;
+      }
+      loop = Animated.loop(
+        Animated.timing(wave, { toValue: 1, duration: 1800, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      );
+      loop.start();
+    });
+    return () => {
+      cancelled = true;
+      loop?.stop();
+    };
+  }, [wave]);
+
+  const scale = wave.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const opacity = wave.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.5, 0, 0] });
+  return (
+    <View>
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          borderRadius: 22,
+          borderWidth: 6,
+          borderColor: theme.primary,
+          opacity: still ? 0.25 : opacity,
+          transform: [{ scale: still ? 1 : scale }],
+        }}
+      />
+      <View
+        style={{
+          gap: 8,
+          backgroundColor: theme.primarySoft,
+          borderWidth: 2.5,
+          borderColor: theme.primary,
+          borderRadius: 22,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+        }}>
+        {children}
+      </View>
+    </View>
+  );
+}

@@ -103,7 +103,7 @@ interface InventoryValue {
   removePlace: (id: string) => void;
   deleteItem: (id: string) => void;
   /** Take one pack out of stock, earliest expiry first. Logged as used or thrown away. */
-  removePack: (id: string, kind?: UsageKind) => (() => void) | undefined;
+  removePack: (id: string, kind?: UsageKind, count?: number, level?: number) => (() => void) | undefined;
   setLanguage: (language: Language) => void;
   setName: (name: string) => void;
   setPayday: (day: number) => void;
@@ -393,32 +393,43 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const removePack = useCallback(
-    (id: string, kind: UsageKind = 'used'): (() => void) | undefined => {
+    (id: string, kind: UsageKind = 'used', count = 1, level?: number): (() => void) | undefined => {
       const before = stateRef.current.items.find((item) => item.id === id);
       if (!before || before.quantity <= 0) return undefined;
+      // Never take more packs than there are.
+      const take = Math.max(1, Math.min(count, before.quantity));
       patch((current) => ({
         ...current,
         usage: current.items.some((i) => i.id === id && i.quantity > 0)
-          ? logUsage(current.usage, id, 1, kind)
+          ? logUsage(current.usage, id, take, kind)
           : current.usage,
         items: current.items.map((item) => {
           if (item.id !== id || item.quantity <= 0) return item;
+          // Soonest-expiring batches go first.
           const order = [...item.batches]
             .filter((b) => b.quantity > 0)
             .sort((a, b) => (a.expiry ?? '9999-12-31').localeCompare(b.expiry ?? '9999-12-31'));
-          const target = order[0];
+          const cut = new Map<string, number>();
+          let remove = take;
+          for (const b of order) {
+            if (remove <= 0) break;
+            const n = Math.min(b.quantity, remove);
+            cut.set(b.id, n);
+            remove -= n;
+          }
           const batches = item.batches
-            .map((b) => (target && b.id === target.id ? { ...b, quantity: b.quantity - 1, updatedAt: toISODate(new Date()) } : b))
+            .map((b) => (cut.has(b.id) ? { ...b, quantity: b.quantity - (cut.get(b.id) ?? 0), updatedAt: toISODate(new Date()) } : b))
             .filter((b) => b.quantity > 0);
-          const quantity = item.quantity - 1;
-          return { ...item, quantity, level: quantity > 0 ? 1 : item.level, batches };
+          const quantity = item.quantity - take;
+          // The next sealed pack becomes the open one (full), unless the caller says how full it is.
+          return { ...item, quantity, level: quantity > 0 ? (level ?? 1) : item.level, batches };
         }),
       }));
       // Undo puts back exactly what this tap took: the item's count, open-pack level and batches,
       // and removes the usage event it logged.
       return () =>
         patch((current) => {
-          const at = current.usage.map((e) => e.itemId === id && e.kind === kind && e.qty === 1).lastIndexOf(true);
+          const at = current.usage.map((e) => e.itemId === id && e.kind === kind && e.qty === take).lastIndexOf(true);
           return {
             ...current,
             usage: at >= 0 ? current.usage.filter((_, i) => i !== at) : current.usage,

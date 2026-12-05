@@ -5,7 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
-import { BuyMore } from '@/components/buy-more';
+import { UpdateStock } from '@/components/update-stock';
 import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
@@ -28,7 +28,7 @@ import { formatDays, levelLabel } from '@/i18n';
 import { daysUntil, formatUserDate, toISODate, parseISODate, parseUserDate } from '@/lib/dates';
 import { unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
-import type { Category, Location, Unit } from '@/types';
+import type { Category, Item, Location, Unit } from '@/types';
 
 const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
 
@@ -40,7 +40,8 @@ export default function ItemDetail() {
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const [buying, setBuying] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [usedCount, setUsedCount] = useState(1);
   const [askDelete, setAskDelete] = useState(false);
   const [usedAnim, setUsedAnim] = useState<'used' | 'thrown' | null>(null);
   // The message and Undo for the last Used it / Throw away. They show once the animation ends.
@@ -96,7 +97,7 @@ export default function ItemDetail() {
           </Text>
           <Pill label={label} tone={tone} />
         </View>
-        {!editing && !buying && !batchId ? (
+        {!editing && !updating && !batchId ? (
           <View style={{ gap: 8 }}>
             <Pressable
               accessibilityRole="button"
@@ -193,8 +194,21 @@ export default function ItemDetail() {
             />
           </View>
         </View>
-      ) : buying ? (
-        <BuyMore item={item} onClose={() => setBuying(false)} />
+      ) : updating ? (
+        <>
+          <InfoRow item={item} />
+          <UpdateStock
+            item={item}
+            onClose={() => setUpdating(false)}
+            onUsed={(count, undo) => {
+              afterAnim.current = undo
+                ? { undo, message: t('toast.used', { name: item.name, n: count, qty: Math.max(0, item.quantity - count) }) }
+                : null;
+              setUsedCount(count);
+              setUsedAnim('used');
+            }}
+          />
+        </>
       ) : batchId ? (
         <View style={{ gap: 12 }}>
           <Text variant="h2">{t('batch.edit')}</Text>
@@ -249,72 +263,24 @@ export default function ItemDetail() {
       ) : (
         <>
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {isCountedWhole(item.unit) ? null : (
-        <Card style={{ flex: 1, padding: 12, gap: 2 }}>
-          <Text variant="tiny" color="textMuted">
-            {t('item.open')}
-          </Text>
-          <Text weight={800} style={{ fontSize: 18 }}>
-            {levelLabel(t, item.level)}
-          </Text>
-        </Card>
-        )}
-        <Card style={{ flex: 1, padding: 12, gap: 2 }}>
-          <Text variant="tiny" color="textMuted">
-            {unitPlural(t, item.unit)}
-          </Text>
-          <Text weight={800} style={{ fontSize: 18 }}>
-            {item.quantity}
-          </Text>
-        </Card>
-        <Card style={{ flex: 1, padding: 12, gap: 2 }}>
-          <Text variant="tiny" color="textMuted">
-            {t('item.unitsLeft')}
-          </Text>
-          <Text weight={800} style={{ fontSize: 18 }}>
-            {unitsLeft(item).toFixed(1)}
-          </Text>
-        </Card>
-      </View>
+      <InfoRow item={item} />
 
-      <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button
-            label={t('item.countNow')}
-            style={{ flex: 1 }}
-            onPress={() => router.push({ pathname: '/count', params: { id: item.id } })}
-          />
-          <Button label={t('buy.title')} variant="secondary" style={{ flex: 1 }} onPress={() => setBuying(true)} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button
-            label={t('item.markUsed')}
-            variant="secondary"
-            style={{ flex: 1 }}
-            disabled={item.quantity <= 0}
-            onPress={() => {
-              const undo = removePack(item.id);
-              afterAnim.current = undo
-                ? { undo, message: t('toast.used', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
-                : null;
-              setUsedAnim('used');
-            }}
-          />
-          <Button
-            label={t('item.throwAway')}
-            variant="danger"
-            style={{ flex: 1 }}
-            disabled={item.quantity <= 0}
-            onPress={() => {
-              const undo = removePack(item.id, 'thrown');
-              afterAnim.current = undo
-                ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
-                : null;
-              setUsedAnim('thrown');
-            }}
-          />
-        </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label={t('item.update')} style={{ flex: 2 }} onPress={() => setUpdating(true)} />
+        <Button
+          label={t('item.throwAway')}
+          variant="danger"
+          style={{ flex: 1 }}
+          disabled={item.quantity <= 0}
+          onPress={() => {
+            const undo = removePack(item.id, 'thrown');
+            afterAnim.current = undo
+              ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
+              : null;
+            setUsedCount(1);
+            setUsedAnim('thrown');
+          }}
+        />
       </View>
 
       <Text variant="h2" style={{ marginTop: 6 }}>
@@ -380,7 +346,7 @@ export default function ItemDetail() {
       />
         </>
       )}
-      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => {
+      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} count={usedCount} onDone={() => {
           setUsedAnim(null);
           const pending = afterAnim.current;
           afterAnim.current = null;
@@ -405,5 +371,43 @@ export default function ItemDetail() {
       />
       <PhotoViewer uri={viewing ? (item.photoFull ?? item.photo) : undefined} title={item.name} onClose={() => setViewing(false)} />
     </Screen>
+  );
+}
+
+/**
+ * What the item has now: plain text, no boxes, because it is information and not something to tap.
+ * "Current packs" is what the Update panel below changes.
+ */
+function InfoRow({ item }: { item: Item }) {
+  const theme = useTheme();
+  const { t } = useInventory();
+  const whole = isCountedWhole(item.unit);
+  const current = t('item.current', { unit: unitPlural(t, item.unit).toLowerCase() });
+  const columns = [
+    ...(whole ? [] : [{ label: t('item.open'), value: levelLabel(t, item.level) }]),
+    { label: current.charAt(0).toUpperCase() + current.slice(1), value: String(item.quantity) },
+    { label: t('item.unitsLeft'), value: unitsLeft(item).toFixed(1) },
+  ];
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {columns.map((c, i) => (
+        <View
+          key={c.label}
+          style={{
+            flex: 1,
+            gap: 2,
+            paddingLeft: i === 0 ? 0 : 14,
+            borderLeftWidth: i === 0 ? 0 : 1.5,
+            borderLeftColor: theme.border,
+          }}>
+          <Text variant="tiny" color="textMuted">
+            {c.label}
+          </Text>
+          <Text weight={800} style={{ fontSize: 22, lineHeight: 28 }}>
+            {c.value}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }

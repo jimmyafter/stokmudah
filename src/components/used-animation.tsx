@@ -9,6 +9,8 @@ interface UsedAnimationProps {
   visible: boolean;
   /** used: a hand takes the pack. thrown: the pack tumbles into a bin (red dim). */
   kind?: 'used' | 'thrown';
+  /** How many packs the label says went (default 1). */
+  count?: number;
   onDone: () => void;
 }
 
@@ -29,7 +31,7 @@ const BIN_FILL = '#2A1410';
  * "Used it" feedback: the screen dims, a hand slides in from the right, takes the pack and both
  * slide away. One colour, about 1.3 seconds, and a tap anywhere skips it.
  */
-export function UsedAnimation({ visible, kind = 'used', onDone }: UsedAnimationProps) {
+export function UsedAnimation({ visible, kind = 'used', count = 1, onDone }: UsedAnimationProps) {
   const { t } = useInventory();
   const { width } = useWindowDimensions();
   const scale = width / BOARD_W;
@@ -198,7 +200,7 @@ export function UsedAnimation({ visible, kind = 'used', onDone }: UsedAnimationP
           )}
           <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: boardHeight * 0.88, alignItems: 'center', opacity: label }}>
             <Text variant="h2" style={{ color: LINE }}>
-              {t(thrown ? 'used.thrown' : 'used.minus')}
+              {t(thrown ? 'used.thrown' : 'used.minus', { n: count })}
             </Text>
           </Animated.View>
         </View>
