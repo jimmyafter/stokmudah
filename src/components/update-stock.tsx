@@ -360,7 +360,7 @@ function Pulse({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The big − and + buttons. Pressing one shrinks it a little and springs back, gives a light tap
+ * The big − and + buttons. Holding one keeps stepping. Pressing one shrinks it a little and springs back, gives a light tap
  * on the phone, and the + is solid white while the − is see-through so they are easy to tell apart.
  * The sign is drawn from two bars, so it is always dead centre in the circle.
  */
@@ -380,6 +380,28 @@ function RoundButton({
   const scale = useRef(new Animated.Value(1)).current;
   const press = (to: number, bounciness: number) =>
     Animated.spring(scale, { toValue: to, speed: 40, bounciness, useNativeDriver: true }).start();
+  // Hold to repeat: after a short wait it steps again and again, faster after a few steps.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  const ticks = useRef(0);
+  const step = useRef(onPress);
+  step.current = onPress;
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const tick = () => {
+    held.current = true;
+    ticks.current += 1;
+    Haptics.selectionAsync();
+    step.current();
+    timer.current = setTimeout(tick, ticks.current > 8 ? 60 : 130);
+  };
+  // Stop at the limit (0 or 99) and when the screen goes away.
+  useEffect(() => {
+    if (disabled) stop();
+  }, [disabled]);
+  useEffect(() => stop, []);
   const ink = filled ? HERO : '#FFFFFF';
   const bar = { position: 'absolute', backgroundColor: ink, borderRadius: 2 } as const;
   return (
@@ -388,9 +410,23 @@ function RoundButton({
       accessibilityLabel={label}
       disabled={disabled}
       hitSlop={8}
-      onPressIn={() => press(0.86, 0)}
-      onPressOut={() => press(1, 10)}
+      onPressIn={() => {
+        held.current = false;
+        ticks.current = 0;
+        press(0.86, 0);
+        stop();
+        timer.current = setTimeout(tick, 450);
+      }}
+      onPressOut={() => {
+        stop();
+        press(1, 10);
+      }}
       onPress={() => {
+        // A hold already stepped the number, so the release must not step once more.
+        if (held.current) {
+          held.current = false;
+          return;
+        }
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
       }}>
