@@ -16,6 +16,7 @@ import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { levelLabel } from '@/i18n';
 import { parseUserDate } from '@/lib/dates';
+import { clearDraft, getDraft, setDraft } from '@/lib/update-draft';
 import { isCountedWhole, unitPlural, unitSingular } from '@/lib/units';
 import { useInventory } from '@/store/inventory';
 import type { Item } from '@/types';
@@ -42,11 +43,16 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
   const { t, addPurchase, removePack, countItem } = useInventory();
   const toast = useToast();
   const whole = isCountedWhole(item.unit);
-  const [qty, setQty] = useState(item.quantity);
-  const [pickedLevel, setPickedLevel] = useState<number | null>(null);
-  const [expiry, setExpiry] = useState<ExpiryChoice | 'manual'>('none');
-  const [dateText, setDateText] = useState('');
-  const [price, setPrice] = useState(item.price !== undefined ? item.price.toFixed(2) : '');
+  // Changes that were closed without saving (for example a drag-down) come back, unless the
+  // item's pack count moved on since.
+  const saved = getDraft(item.id);
+  const draft = saved && saved.itemQuantity === item.quantity ? saved : undefined;
+  const [restored, setRestored] = useState(!!draft);
+  const [qty, setQty] = useState(draft?.qty ?? item.quantity);
+  const [pickedLevel, setPickedLevel] = useState<number | null>(draft?.pickedLevel ?? null);
+  const [expiry, setExpiry] = useState<ExpiryChoice | 'manual'>(draft?.expiry ?? 'none');
+  const [dateText, setDateText] = useState(draft?.dateText ?? '');
+  const [price, setPrice] = useState(draft?.price ?? (item.price !== undefined ? item.price.toFixed(2) : ''));
   const manualDate = parseUserDate(dateText);
 
   const delta = qty - item.quantity;
@@ -85,7 +91,25 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
     afterLeave.current = null;
     run();
   }, [leaving]);
+  // Keep what was typed while there are changes, so closing by accident does not lose it.
+  useEffect(() => {
+    if (leaving) return;
+    if (changed) setDraft(item.id, { itemQuantity: item.quantity, qty, pickedLevel, expiry, dateText, price });
+    else clearDraft(item.id);
+  }, [leaving, changed, item.id, item.quantity, qty, pickedLevel, expiry, dateText, price]);
+
+  function startOver() {
+    clearDraft(item.id);
+    setRestored(false);
+    setQty(item.quantity);
+    setPickedLevel(null);
+    setExpiry('none');
+    setDateText('');
+    setPrice(item.price !== undefined ? item.price.toFixed(2) : '');
+  }
+
   function leave(action: () => void) {
+    clearDraft(item.id);
     afterLeave.current = action;
     setLeaving(true);
   }
@@ -154,6 +178,18 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
   return (
     <View style={{ gap: 12 }}>
       <Text variant="h2">{t('update.title')}</Text>
+      {restored && changed ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: theme.primarySoft, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14 }}>
+          <Text variant="small" weight={700} color="primaryDark" style={{ flex: 1 }}>
+            {t('update.restored')}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('update.startOver')} hitSlop={8} onPress={startOver}>
+            <Text variant="small" weight={800} color="primaryDark">
+              {t('update.startOver')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View
         style={{

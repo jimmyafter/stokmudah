@@ -103,6 +103,8 @@ export const en = {
   'update.discardTitle': 'Discard this update?',
   'update.discardBody': "You've changed the stock but haven't saved. If you leave now, the changes will be lost.",
   'update.keepUpdating': 'Keep updating',
+  'update.restored': 'Your unsaved changes were kept.',
+  'update.startOver': 'Start over',
   'update.save': 'Save update',
   'item.throwAway': 'Throw away',
   'item.notFound': 'This item no longer exists.',

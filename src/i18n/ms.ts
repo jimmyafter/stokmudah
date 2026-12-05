@@ -105,6 +105,8 @@ export const ms: Record<TKey, string> = {
   'update.discardTitle': 'Buang kemas kini ini?',
   'update.discardBody': 'Anda telah mengubah stok tetapi belum menyimpan. Jika anda keluar sekarang, perubahan akan hilang.',
   'update.keepUpdating': 'Teruskan mengemas kini',
+  'update.restored': 'Perubahan yang belum disimpan telah dikekalkan.',
+  'update.startOver': 'Mula semula',
   'update.save': 'Simpan kemas kini',
   'item.throwAway': 'Buang',
   'item.notFound': 'Barang ini sudah tiada.',
