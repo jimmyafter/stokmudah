@@ -23,7 +23,7 @@ import type { Item } from '@/types';
 interface UpdateStockProps {
   item: Item;
   onClose: () => void;
-  /** Packs went down: the item page plays the "used" animation and shows the Undo message. */
+  /** Packs went down: the screen plays the "used" animation, shows the Undo message and closes. */
   onUsed: (count: number, undo: (() => void) | undefined) => void;
 }
 
@@ -91,34 +91,37 @@ export function UpdateStock({ item, onClose, onUsed }: UpdateStockProps) {
 
   function save() {
     if (!changed || blocked) return;
-    if (delta > 0) {
-      const parsed = parseFloat(price.replace(',', '.'));
-      const result = addPurchase({
-        name: item.name,
-        barcode: item.barcode,
-        category: item.category,
-        location: item.location,
-        packs: delta,
-        unit: item.unit,
-        perCarton: item.perCarton,
-        level: 1,
-        expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiryDate(expiry),
-        price: Number.isFinite(parsed) ? parsed : undefined,
-      });
-      toast.show({
-        message: t('toast.updated', { name: result.name, qty: result.quantity, unit: unitLc }),
-        actionLabel: t('toast.undo'),
-        onAction: result.undo,
-      });
-      onClose();
-    } else if (delta < 0) {
-      onUsed(-delta, removePack(item.id, 'used', -delta, showLevel ? level : undefined));
-      onClose();
-    } else {
-      countItem(item.id, item.quantity, level);
-      toast.show({ message: t('toast.updated', { name: item.name, qty: item.quantity, unit: unitLc }) });
-      onClose();
-    }
+    // The leave guard must be off before the screen closes, so the work runs after it switches off.
+    leave(() => {
+      if (delta > 0) {
+        const parsed = parseFloat(price.replace(',', '.'));
+        const result = addPurchase({
+          name: item.name,
+          barcode: item.barcode,
+          category: item.category,
+          location: item.location,
+          packs: delta,
+          unit: item.unit,
+          perCarton: item.perCarton,
+          level: 1,
+          expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiryDate(expiry),
+          price: Number.isFinite(parsed) ? parsed : undefined,
+        });
+        toast.show({
+          message: t('toast.updated', { name: result.name, qty: result.quantity, unit: unitLc }),
+          actionLabel: t('toast.undo'),
+          onAction: result.undo,
+        });
+        onClose();
+      } else if (delta < 0) {
+        // The screen plays the Used it animation and then closes itself.
+        onUsed(-delta, removePack(item.id, 'used', -delta, showLevel ? level : undefined));
+      } else {
+        countItem(item.id, item.quantity, level);
+        toast.show({ message: t('toast.updated', { name: item.name, qty: item.quantity, unit: unitLc }) });
+        onClose();
+      }
+    });
   }
 
   const tag =

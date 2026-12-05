@@ -53,6 +53,16 @@ function Routes({ palette }: { palette: (typeof Colors)['light'] | (typeof Color
         <Stack.Screen name="settings" />
         <Stack.Screen name="garden" />
         <Stack.Screen
+          name="update/[id]"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: [1],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 32,
+            contentStyle: { backgroundColor: palette.bg },
+          }}
+        />
+        <Stack.Screen
           name="item/[id]"
           options={{
             presentation: 'formSheet',

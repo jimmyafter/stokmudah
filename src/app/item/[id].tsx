@@ -1,11 +1,11 @@
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
 import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
-import { UpdateStock } from '@/components/update-stock';
+import { ItemInfoRow } from '@/components/item-info-row';
 import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
@@ -40,18 +40,6 @@ export default function ItemDetail() {
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const [updating, setUpdating] = useState(false);
-  // The sheet opens at about 60% of the screen. While Update is open it goes to full height so
-  // the whole panel is visible; it can still be dragged down or dismissed as usual.
-  const navigation = useNavigation();
-  const sheetTouched = useRef(false);
-  useEffect(() => {
-    // Leave the layout's own options alone until Update is opened for the first time.
-    if (!updating && !sheetTouched.current) return;
-    sheetTouched.current = true;
-    navigation.setOptions({ sheetAllowedDetents: updating ? [1] : [0.62, 1] });
-  }, [navigation, updating]);
-  const [usedCount, setUsedCount] = useState(1);
   const [askDelete, setAskDelete] = useState(false);
   const [usedAnim, setUsedAnim] = useState<'used' | 'thrown' | null>(null);
   // The message and Undo for the last Used it / Throw away. They show once the animation ends.
@@ -107,7 +95,7 @@ export default function ItemDetail() {
           </Text>
           <Pill label={label} tone={tone} />
         </View>
-        {!editing && !updating && !batchId ? (
+        {!editing && !batchId ? (
           <View style={{ gap: 8 }}>
             <Pressable
               accessibilityRole="button"
@@ -204,21 +192,6 @@ export default function ItemDetail() {
             />
           </View>
         </View>
-      ) : updating ? (
-        <>
-          <InfoRow item={item} />
-          <UpdateStock
-            item={item}
-            onClose={() => setUpdating(false)}
-            onUsed={(count, undo) => {
-              afterAnim.current = undo
-                ? { undo, message: t('toast.used', { name: item.name, n: count, qty: Math.max(0, item.quantity - count) }) }
-                : null;
-              setUsedCount(count);
-              setUsedAnim('used');
-            }}
-          />
-        </>
       ) : batchId ? (
         <View style={{ gap: 12 }}>
           <Text variant="h2">{t('batch.edit')}</Text>
@@ -273,14 +246,14 @@ export default function ItemDetail() {
       ) : (
         <>
 
-      <InfoRow item={item} />
+      <ItemInfoRow item={item} />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
           label={t('item.update')}
           icon={<Icon name="updown" color={theme.onPrimary} size={20} strokeWidth={1.6} />}
           style={{ flex: 1 }}
-          onPress={() => setUpdating(true)}
+          onPress={() => router.push({ pathname: '/update/[id]', params: { id: item.id } })}
         />
         <Button
           label={t('item.throwAway')}
@@ -293,7 +266,6 @@ export default function ItemDetail() {
             afterAnim.current = undo
               ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
               : null;
-            setUsedCount(1);
             setUsedAnim('thrown');
           }}
         />
@@ -362,7 +334,7 @@ export default function ItemDetail() {
       />
         </>
       )}
-      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} count={usedCount} onDone={() => {
+      <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} onDone={() => {
           setUsedAnim(null);
           const pending = afterAnim.current;
           afterAnim.current = null;
@@ -390,40 +362,3 @@ export default function ItemDetail() {
   );
 }
 
-/**
- * What the item has now: plain text, no boxes, because it is information and not something to tap.
- * "Current packs" is what the Update panel below changes.
- */
-function InfoRow({ item }: { item: Item }) {
-  const theme = useTheme();
-  const { t } = useInventory();
-  const whole = isCountedWhole(item.unit);
-  const current = t('item.current', { unit: unitPlural(t, item.unit).toLowerCase() });
-  const columns = [
-    ...(whole ? [] : [{ label: t('item.open'), value: levelLabel(t, item.level) }]),
-    { label: current.charAt(0).toUpperCase() + current.slice(1), value: String(item.quantity) },
-    { label: t('item.unitsLeft'), value: unitsLeft(item).toFixed(1) },
-  ];
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {columns.map((c, i) => (
-        <View
-          key={c.label}
-          style={{
-            flex: 1,
-            gap: 2,
-            paddingLeft: i === 0 ? 0 : 14,
-            borderLeftWidth: i === 0 ? 0 : 1.5,
-            borderLeftColor: theme.border,
-          }}>
-          <Text variant="tiny" color="textMuted">
-            {c.label}
-          </Text>
-          <Text weight={800} style={{ fontSize: 22, lineHeight: 28 }}>
-            {c.value}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
