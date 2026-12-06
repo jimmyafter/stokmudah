@@ -7,7 +7,7 @@ import { Chip } from '@/components/chip';
 import { ChipScroller } from '@/components/chip-scroller';
 import { DateInput } from '@/components/date-input';
 import { ConfirmSheet } from '@/components/confirm-sheet';
-import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
+import { isCountedWhole, UNIT_CHOICES, unitPickLabel, unitPlural, unitSingular, type UnitChoice } from '@/lib/units';
 import type { Unit } from '@/types';
 import { PlacePicker } from '@/components/place-picker';
 import { placeName } from '@/lib/places';
@@ -304,7 +304,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       </Text>
       <ChipScroller selectedIndex={UNIT_CHOICES.indexOf(unitChoice)}>
         {UNIT_CHOICES.map((u) => (
-          <Chip key={u} label={unitSingular(t, u)} selected={unitChoice === u} onPress={() => setUnitChoice(u)} />
+          <Chip key={u} label={unitPickLabel(t, u)} selected={unitChoice === u} onPress={() => setUnitChoice(u)} />
         ))}
       </ChipScroller>
 

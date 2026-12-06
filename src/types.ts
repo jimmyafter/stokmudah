@@ -24,7 +24,7 @@ export interface Batch {
 }
 
 /** What an item is counted in. */
-export type Unit = 'pack' | 'piece' | 'kg' | 'litre' | 'bottle';
+export type Unit = 'pack' | 'piece' | 'kg' | 'litre' | 'bottle' | 'bird';
 
 export interface Item {
   id: string;

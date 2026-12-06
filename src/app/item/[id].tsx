@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
-import { isCountedWhole, UNIT_CHOICES, unitPlural, unitSingular } from '@/lib/units';
+import { isCountedWhole, UNIT_CHOICES, unitPickLabel, unitPlural, unitSingular } from '@/lib/units';
 import { ItemInfoRow } from '@/components/item-info-row';
 import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
@@ -170,7 +170,7 @@ export default function ItemDetail() {
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {UNIT_CHOICES.filter((u) => u !== 'carton').map((u) => (
-              <Chip key={u} label={unitSingular(t, u)} selected={unit === u} onPress={() => setUnit(u as Unit)} />
+              <Chip key={u} label={unitPickLabel(t, u)} selected={unit === u} onPress={() => setUnit(u as Unit)} />
             ))}
           </View>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
