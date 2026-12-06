@@ -88,7 +88,7 @@ export const ms: Record<TKey, string> = {
   'item.addToList': 'Tambah ke senarai',
   'item.addedToList': 'Dalam senarai',
   'item.markUsed': 'Sudah guna',
-  'item.update': 'Kemas kini barang',
+  'item.update': 'Kemas kini stok',
   'item.current': '{unit} sekarang',
   'update.title': 'Kemas kini stok',
   'update.question': 'Tambah atau kurangkan {unit}?',

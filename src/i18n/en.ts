@@ -86,7 +86,7 @@ export const en = {
   'item.addToList': 'Add to list',
   'item.addedToList': 'On your list',
   'item.markUsed': 'Used it',
-  'item.update': 'Update item',
+  'item.update': 'Update stock',
   'item.current': 'Current {unit}',
   'update.title': 'Update stock',
   'update.question': 'Add or reduce {unit}?',
