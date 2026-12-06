@@ -29,9 +29,50 @@ function paydayDate(day: number, today: Date): Date {
     : new Date(today.getFullYear(), today.getMonth() + 1, Math.min(day, 28));
 }
 
+function QtyStepper({
+  value,
+  changed,
+  onChange,
+  less,
+  more,
+}: {
+  value: number;
+  changed: boolean;
+  onChange: (n: number) => void;
+  name: string;
+  less: string;
+  more: string;
+}) {
+  const theme = useTheme();
+  const btn = (label: string, sign: '−' | '+', disabled: boolean, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={onPress}
+      style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, opacity: disabled ? 0.4 : 1 }}>
+      <Text weight={700} color="primary" style={{ fontSize: 20, lineHeight: 24 }}>
+        {sign}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: theme.primarySoft, borderRadius: 22, padding: 4 }}>
+      {btn(less, '−', value <= 1, () => onChange(value - 1))}
+      <View style={{ minWidth: 30, alignItems: 'center', borderRadius: 10, paddingVertical: 2, backgroundColor: changed ? theme.primarySoft : 'transparent' }}>
+        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 16 }}>
+          {value}
+        </Text>
+      </View>
+      {btn(more, '+', value >= 99, () => onChange(value + 1))}
+    </View>
+  );
+}
+
 export default function ShopScreen() {
   const theme = useTheme();
-  const { items, extras, excluded, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
+  const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -39,9 +80,14 @@ export default function ShopScreen() {
 
   const today = new Date();
   const lines = useMemo<ListLine[]>(
-    () => [...suggestedLines(items, today), ...extras.map(extraToLine)],
+    () =>
+      [...suggestedLines(items, today), ...extras.map(extraToLine)].map((line) => {
+        const qty = shopQty[line.id];
+        if (!qty || qty === line.qty) return line;
+        return { ...line, qty, estimate: line.estimate !== undefined ? (line.estimate / line.qty) * qty : undefined };
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, extras],
+    [items, extras, shopQty],
   );
   const checked = lines.filter((line) => !excluded[line.id]);
   const total = estimateTotal(checked);
@@ -186,13 +232,21 @@ export default function ShopScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text variant="h3" style={{ opacity: on ? 1 : 0.5 }}>
-                      {line.name} × {line.qty}
+                      {line.name}
                     </Text>
                     <Text variant="tiny" color="textMuted">
                       {reason}
                       {line.estimate !== undefined ? ` · RM ${line.estimate.toFixed(2)}` : ''}
                     </Text>
                   </View>
+                  <QtyStepper
+                    value={line.qty}
+                    changed={line.reason === 'extra' ? line.qty !== 1 : shopQty[line.id] !== undefined}
+                    onChange={(n) => setShopQty(line.id, n)}
+                    name={line.name}
+                    less={t('shop.qtyLess', { name: line.name })}
+                    more={t('shop.qtyMore', { name: line.name })}
+                  />
                 </Pressable>
               );
             })}
@@ -210,6 +264,10 @@ export default function ShopScreen() {
             returnKeyType="done"
             placeholder={t('shop.addPlaceholder')}
             placeholderTextColor={theme.textMuted}
+            // Closing the keyboard (tap away, back button) with nothing typed puts the dashed button back.
+            onBlur={() => {
+              if (!draft.trim()) setAdding(false);
+            }}
             accessibilityLabel={t('shop.addPlaceholder')}
             style={{
               flex: 1,
@@ -224,6 +282,16 @@ export default function ShopScreen() {
               fontSize: 15,
             }}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.cancel')}
+            onPress={() => {
+              setDraft('');
+              setAdding(false);
+            }}
+            style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}>
+            <Icon name="close" color={theme.textMuted} size={18} strokeWidth={2.4} />
+          </Pressable>
           <Button label={t('common.add')} small onPress={submitExtra} />
         </View>
       ) : (

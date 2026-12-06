@@ -26,6 +26,8 @@ interface Persisted {
   settings: Settings;
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
+  /** Quantities changed on the shopping list, by item id. Cleared when that item is restocked. */
+  shopQty?: Record<string, number>;
   /** False until the first-run screens are finished. */
   onboarded: boolean;
   plan: 'free' | 'premium';
@@ -75,6 +77,7 @@ interface InventoryValue {
   settings: Settings;
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
+  shopQty: Record<string, number>;
   usage: UsageEvent[];
   celebrated: boolean;
   markCelebrated: () => void;
@@ -113,6 +116,8 @@ interface InventoryValue {
   addExtra: (name: string, qty?: number) => void;
   removeExtra: (id: string) => void;
   toggleExcluded: (id: string) => void;
+  /** Change how many of a shopping-list line to buy (1 to 99). Only for this trip. */
+  setShopQty: (id: string, qty: number) => void;
   resetDemo: () => void;
   onboarded: boolean;
   plan: 'free' | 'premium';
@@ -165,6 +170,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             settings: { ...defaultSettings, ...saved.settings },
             extras: saved.extras ?? [],
             excluded: saved.excluded ?? {},
+            shopQty: saved.shopQty ?? {},
             // People who already used the app before onboarding existed skip it.
             onboarded: saved.onboarded ?? true,
             plan: saved.plan ?? 'free',
@@ -235,8 +241,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           updatedAt: toISODate(new Date()),
         };
         if (match) {
+          const { [match.id]: _cleared, ...shopQty } = current.shopQty ?? {};
           return {
             ...current,
+            shopQty,
             items: current.items.map((item) =>
               item.id === match.id
                 ? {
@@ -539,13 +547,23 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const setShopQty = useCallback(
+    (id: string, qty: number) =>
+      patch((c) => {
+        const next = Math.min(99, Math.max(1, Math.round(qty)));
+        if (c.extras.some((e) => e.id === id)) return { ...c, extras: c.extras.map((e) => (e.id === id ? { ...e, qty: next } : e)) };
+        return { ...c, shopQty: { ...(c.shopQty ?? {}), [id]: next } };
+      }),
+    [patch],
+  );
+
   const resetDemo = useCallback(
-    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, usage: [], celebrated: true })),
+    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, shopQty: {}, usage: [], celebrated: true })),
     [patch],
   );
 
   const clearAll = useCallback(
-    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, usage: [], celebrated: false, garden: defaultGarden })),
+    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, shopQty: {}, usage: [], celebrated: false, garden: defaultGarden })),
     [patch],
   );
 
@@ -617,6 +635,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         items: [],
         extras: [],
         excluded: {},
+        shopQty: {},
         usage: [],
         celebrated: false,
         settings: {
@@ -653,6 +672,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       settings: state.settings,
       extras: state.extras,
       excluded: state.excluded,
+      shopQty: state.shopQty ?? {},
+      setShopQty,
       usage: state.usage,
       celebrated: state.celebrated,
       markCelebrated,
@@ -698,7 +719,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
-      toggleExcluded, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
+      toggleExcluded, setShopQty, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
 
