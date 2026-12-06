@@ -114,7 +114,8 @@ interface InventoryValue {
   addRecipient: (name: string, phone: string) => boolean;
   removeRecipient: (id: string) => void;
   addExtra: (name: string, qty?: number) => void;
-  removeExtra: (id: string) => void;
+  /** Remove an item you added to the shopping list. Returns an undo function. */
+  removeExtra: (id: string) => (() => void) | undefined;
   toggleExcluded: (id: string) => void;
   /** Change how many of a shopping-list line to buy (1 to 99). Only for this trip. */
   setShopQty: (id: string, qty: number) => void;
@@ -537,7 +538,21 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const removeExtra = useCallback(
-    (id: string) => patch((c) => ({ ...c, extras: c.extras.filter((e) => e.id !== id) })),
+    (id: string): (() => void) | undefined => {
+      const list = stateRef.current.extras;
+      const index = list.findIndex((e) => e.id === id);
+      if (index < 0) return undefined;
+      const removed = list[index];
+      patch((c) => ({ ...c, extras: c.extras.filter((e) => e.id !== id) }));
+      // Undo puts it back in the same place.
+      return () =>
+        patch((c) => {
+          if (c.extras.some((e) => e.id === id)) return c;
+          const next = [...c.extras];
+          next.splice(Math.min(index, next.length), 0, removed);
+          return { ...c, extras: next };
+        });
+    },
     [patch],
   );
 

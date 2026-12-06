@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Alert, Animated, Linking, PanResponder, Pressable, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
+import { useToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -70,8 +71,61 @@ function QtyStepper({
   );
 }
 
+const REMOVE_W = 96;
+
+/** A row you can swipe left to reveal a red Remove button. Only when `enabled`; otherwise it is just the row. */
+function SwipeRow({
+  enabled,
+  label,
+  onRemove,
+  children,
+}: {
+  enabled: boolean;
+  label: string;
+  onRemove: () => void;
+  children: (close: () => void, isOpen: () => boolean) => ReactNode;
+}) {
+  const theme = useTheme();
+  const x = useRef(new Animated.Value(0)).current;
+  const base = useRef(0);
+  const open = useRef(false);
+  const settle = (to: number) => {
+    open.current = to !== 0;
+    base.current = to;
+    Animated.spring(x, { toValue: to, speed: 30, bounciness: 4, useNativeDriver: true }).start();
+  };
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => x.setValue(Math.max(-REMOVE_W, Math.min(0, base.current + g.dx))),
+      onPanResponderRelease: (_e, g) => settle(base.current + g.dx < -REMOVE_W / 2 || g.vx < -0.6 ? -REMOVE_W : 0),
+      onPanResponderTerminate: () => settle(open.current ? -REMOVE_W : 0),
+    }),
+  ).current;
+
+  if (!enabled) return <>{children(() => {}, () => false)}</>;
+  return (
+    <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: theme.red }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onRemove}
+        style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: REMOVE_W, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+        <Icon name="trash" color="#FFFFFF" size={20} strokeWidth={2.2} />
+        <Text weight={800} style={{ color: '#FFFFFF', fontSize: 13 }}>
+          {label}
+        </Text>
+      </Pressable>
+      <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
+        {children(() => settle(0), () => open.current)}
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function ShopScreen() {
   const theme = useTheme();
+  const toast = useToast();
   const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -124,6 +178,15 @@ export default function ShopScreen() {
     const recipient = recipients.find((r) => r.id === nextId);
     setQueue(rest);
     if (recipient) await open(whatsappUrl(recipient.phone, message()));
+  }
+
+  function removeAdded(line: ListLine) {
+    const undo = removeExtra(line.id);
+    toast.show({
+      message: t('shop.removed', { name: line.name }),
+      actionLabel: undo ? t('toast.undo') : undefined,
+      onAction: undo,
+    });
   }
 
   function submitExtra() {
@@ -197,14 +260,24 @@ export default function ShopScreen() {
               const on = !excluded[line.id];
               const reason =
                 line.reason === 'low' ? t('shop.reasonLow') : line.reason === 'finished' ? t('shop.reasonFinished') : line.reason === 'expiring' ? t('shop.reasonExpiring') : t('shop.reasonExtra');
+              const isExtra = line.reason === 'extra';
               return (
-                <Pressable
+                <SwipeRow
                   key={line.id}
+                  enabled={isExtra}
+                  label={t('shop.remove')}
+                  onRemove={() => removeAdded(line)}>
+                  {(close, isOpen) => (
+                <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${line.name} × ${line.qty}`}
-                  onPress={() => toggleExcluded(line.id)}
-                  onLongPress={line.reason === 'extra' ? () => removeExtra(line.id) : undefined}
+                  accessibilityActions={isExtra ? [{ name: 'remove', label: t('shop.remove') }] : undefined}
+                  onAccessibilityAction={(e) => {
+                    if (e.nativeEvent.actionName === 'remove') removeAdded(line);
+                  }}
+                  onPress={() => (isOpen() ? close() : toggleExcluded(line.id))}
+                  onLongPress={isExtra ? () => removeAdded(line) : undefined}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -235,7 +308,7 @@ export default function ShopScreen() {
                       {line.name}
                     </Text>
                     <Text variant="tiny" color="textMuted">
-                      {reason}
+                      {isExtra ? t('shop.reasonExtraHint') : reason}
                       {line.estimate !== undefined ? ` · RM ${line.estimate.toFixed(2)}` : ''}
                     </Text>
                   </View>
@@ -248,6 +321,8 @@ export default function ShopScreen() {
                     more={t('shop.qtyMore', { name: line.name })}
                   />
                 </Pressable>
+                  )}
+                </SwipeRow>
               );
             })}
           </View>
