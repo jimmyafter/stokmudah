@@ -102,6 +102,23 @@ export interface UsageEvent {
 }
 
 /** How many days of usage history are kept. */
+/** One purchase, kept for Insights after its batch is used up and removed. */
+export interface PurchaseEvent {
+  /** The batch id it created, so Undo can take it back. */
+  id: string;
+  itemId: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  /** Packs bought, in the item's unit. */
+  packs: number;
+  /** Price per pack in RM. Missing when no price was entered. */
+  price?: number;
+  category: Category;
+}
+
+/** How many months of purchases are kept. */
+export const PURCHASE_KEEP_MONTHS = 13;
+
 export const USAGE_KEEP_DAYS = 120;
 
 /** Days of watering it takes a seed to become a full tree. */

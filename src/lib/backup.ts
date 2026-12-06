@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-import type { ExtraLine, Garden, Item, Settings, UsageEvent } from '@/types';
+import type { ExtraLine, Garden, Item, PurchaseEvent, Settings, UsageEvent } from '@/types';
 
 /** Bump when the file layout changes in a way old apps could not read. */
 export const BACKUP_VERSION = 1;
@@ -15,6 +15,8 @@ export interface BackupData {
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
   usage: UsageEvent[];
+  /** Purchase history for Insights. Missing in backups made before it existed. */
+  purchases?: PurchaseEvent[];
   /** The watering game. Missing in backups made before it existed. */
   garden?: Garden;
 }
@@ -86,6 +88,7 @@ export function validateBackup(raw: unknown): { ok: true; backup: BackupFile } |
         extras: Array.isArray(data.extras) ? (data.extras as ExtraLine[]) : [],
         excluded: isObject(data.excluded) ? (data.excluded as Record<string, boolean>) : {},
         usage: Array.isArray(data.usage) ? (data.usage as UsageEvent[]) : [],
+        purchases: Array.isArray(data.purchases) ? (data.purchases as PurchaseEvent[]) : [],
         garden: isObject(data.garden) && typeof data.garden.status === 'string' ? (data.garden as unknown as Garden) : undefined,
       },
     },

@@ -17,7 +17,7 @@ import { makeT, type TFunction } from '@/i18n';
 import { type BackupData } from '@/lib/backup';
 import { defaultGarden, plant as plantSeedFn, settle, water as waterFn } from '@/lib/garden';
 import { syncNotifications } from '@/lib/notifications';
-import { USAGE_KEEP_DAYS, type Category, type ExtraLine, type Garden, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
+import { PURCHASE_KEEP_MONTHS, USAGE_KEEP_DAYS, type PurchaseEvent, type Category, type ExtraLine, type Garden, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
 const STORAGE_KEY = 'stokmudah:v1';
 
@@ -26,6 +26,8 @@ interface Persisted {
   settings: Settings;
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
+  /** Every purchase with its date and price, for Insights. */
+  purchases?: PurchaseEvent[];
   /** Quantities changed on the shopping list, by item id. Cleared when that item is restocked. */
   shopQty?: Record<string, number>;
   /** False until the first-run screens are finished. */
@@ -78,6 +80,7 @@ interface InventoryValue {
   extras: ExtraLine[];
   excluded: Record<string, boolean>;
   shopQty: Record<string, number>;
+  purchases: PurchaseEvent[];
   usage: UsageEvent[];
   celebrated: boolean;
   markCelebrated: () => void;
@@ -172,6 +175,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             extras: saved.extras ?? [],
             excluded: saved.excluded ?? {},
             shopQty: saved.shopQty ?? {},
+            purchases: saved.purchases ?? [],
             // People who already used the app before onboarding existed skip it.
             onboarded: saved.onboarded ?? true,
             plan: saved.plan ?? 'free',
@@ -283,6 +287,23 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         };
         return { ...current, items: [created, ...current.items] };
       });
+      // Keep a dated record of the purchase for Insights; the batch itself disappears once it is used up.
+      const now = new Date();
+      const keepFrom = toISODate(new Date(now.getFullYear(), now.getMonth() - (PURCHASE_KEEP_MONTHS - 1), 1));
+      patch((current) => ({
+        ...current,
+        purchases: [
+          ...(current.purchases ?? []).filter((p) => p.date >= keepFrom),
+          {
+            id: batchId,
+            itemId: existing?.id ?? newId,
+            date: toISODate(now),
+            packs: purchase.packs,
+            price: purchase.price,
+            category: existing?.category ?? purchase.category,
+          },
+        ],
+      }));
       return {
         name: existing?.name ?? purchase.name.trim(),
         merged: !!existing,
@@ -290,8 +311,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         unit: existing?.unit ?? purchase.unit,
         // Undo takes back exactly this purchase: the new item, or this batch of an existing one.
         undo: () =>
-          patch((current) =>
-            existing
+          patch((current0) => {
+            const current = { ...current0, purchases: (current0.purchases ?? []).filter((p) => p.id !== batchId) };
+            return existing
               ? {
                   ...current,
                   items: current.items.map((item) =>
@@ -300,8 +322,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
                       : item,
                   ),
                 }
-              : { ...current, items: current.items.filter((item) => item.id !== newId) },
-          ),
+              : { ...current, items: current.items.filter((item) => item.id !== newId) };
+          }),
       };
     },
     [patch],
@@ -573,18 +595,18 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(
-    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, shopQty: {}, usage: [], celebrated: true })),
+    () => patch((c) => ({ ...c, items: sampleItems(), extras: [], excluded: {}, shopQty: {}, purchases: [], usage: [], celebrated: true })),
     [patch],
   );
 
   const clearAll = useCallback(
-    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, shopQty: {}, usage: [], celebrated: false, garden: defaultGarden })),
+    () => patch((c) => ({ ...c, items: [], extras: [], excluded: {}, shopQty: {}, purchases: [], usage: [], celebrated: false, garden: defaultGarden })),
     [patch],
   );
 
   const getBackupData = useCallback((): BackupData => {
     const c = stateRef.current;
-    return { items: c.items, settings: c.settings, extras: c.extras, excluded: c.excluded, usage: c.usage, garden: c.garden };
+    return { items: c.items, settings: c.settings, extras: c.extras, excluded: c.excluded, usage: c.usage, purchases: c.purchases ?? [], garden: c.garden };
   }, []);
 
   const markBackedUp = useCallback(() => patch((c) => ({ ...c, lastBackupAt: new Date().toISOString() })), [patch]);
@@ -605,6 +627,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           extras: data.extras,
           excluded: data.excluded,
           usage: data.usage,
+          purchases: data.purchases ?? [],
           garden: data.garden ? { ...defaultGarden, ...data.garden } : c.garden,
           onboarded: true,
           celebrated: true,
@@ -632,6 +655,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           extras,
           excluded: { ...data.excluded, ...c.excluded },
           usage: [...c.usage, ...data.usage.filter((e) => addedIds.has(e.itemId))],
+          purchases: [...(c.purchases ?? []), ...(data.purchases ?? []).filter((p) => addedIds.has(p.itemId))],
           onboarded: true,
         };
       });
@@ -651,6 +675,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         extras: [],
         excluded: {},
         shopQty: {},
+        purchases: [],
         usage: [],
         celebrated: false,
         settings: {
@@ -688,6 +713,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       extras: state.extras,
       excluded: state.excluded,
       shopQty: state.shopQty ?? {},
+      purchases: state.purchases ?? [],
       setShopQty,
       usage: state.usage,
       celebrated: state.celebrated,
