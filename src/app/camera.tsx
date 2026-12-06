@@ -200,8 +200,8 @@ export default function CameraScreen() {
         }}
         onSave={(purchase) => {
           const result = addPurchase(purchase);
-          // The second item saved for the first time gets a celebration instead of a toast.
-          if (!celebrated && !result.merged && items.length + 1 >= 2) {
+          // The very first item saved gets a celebration instead of a toast.
+          if (!celebrated && !result.merged) {
             markCelebrated();
             router.replace('/celebrate');
             return;

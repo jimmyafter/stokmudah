@@ -230,7 +230,7 @@ export const en = {
   'place.removeConfirm': 'Remove',
   'place.duplicate': 'That place is already in the list.',
   'celebrate.title': 'Your stock list has started!',
-  'celebrate.body': 'Two items saved. Keep adding and StokMudah will warn you before things run out or expire.',
+  'celebrate.body': 'Your first item is saved. Keep adding and StokMudah will warn you before things run out or expire.',
   'celebrate.cta': 'Continue',
   'toast.added': '{name} added · {qty} {unit}',
   'toast.updated': '{name} updated · now {qty} {unit}',

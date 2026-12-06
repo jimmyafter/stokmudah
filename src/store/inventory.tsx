@@ -181,7 +181,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             plan: saved.plan ?? 'free',
             usage: saved.usage ?? [],
             // People who already have items never see the first-items celebration.
-            celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 2,
+            celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 1,
             garden: { ...defaultGarden, ...saved.garden },
             lastBackupAt: saved.lastBackupAt,
             backupNudgeSnoozedAt: saved.backupNudgeSnoozedAt,

@@ -232,7 +232,7 @@ export const ms: Record<TKey, string> = {
   'place.removeConfirm': 'Buang',
   'place.duplicate': 'Tempat itu sudah ada.',
   'celebrate.title': 'Senarai stok anda sudah bermula!',
-  'celebrate.body': 'Dua barang disimpan. Teruskan menambah dan StokMudah akan beri amaran sebelum barang habis atau tamat tempoh.',
+  'celebrate.body': 'Barang pertama anda sudah disimpan. Teruskan menambah dan StokMudah akan beri amaran sebelum barang habis atau tamat tempoh.',
   'celebrate.cta': 'Teruskan',
   'toast.added': '{name} ditambah · {qty} {unit}',
   'toast.updated': '{name} dikemas kini · kini {qty} {unit}',
