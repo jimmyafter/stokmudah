@@ -16,7 +16,7 @@ import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { type BackupData } from '@/lib/backup';
 import { defaultGarden, plant as plantSeedFn, settle, water as waterFn } from '@/lib/garden';
-import { syncNotifications } from '@/lib/notifications';
+import { askPermissionIfNeverAsked, syncNotifications } from '@/lib/notifications';
 import { PURCHASE_KEEP_MONTHS, USAGE_KEEP_DAYS, type PurchaseEvent, type Category, type ExtraLine, type Garden, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
 const STORAGE_KEY = 'stokmudah:v1';
@@ -206,7 +206,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   // Keep scheduled reminders in step with the stock and the switches.
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      const r = state.settings.reminders;
+      // Once there is stock to remind about, ask the phone for permission (only if it was never asked).
+      if (state.onboarded && state.items.length > 0 && (r.expiry || r.low || r.weekly || state.garden.reminder)) {
+        await askPermissionIfNeverAsked();
+      }
       syncNotifications(
         state.items,
         state.settings.reminders,
@@ -215,7 +220,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       );
     }, 800);
     return () => clearTimeout(timer);
-  }, [ready, state.items, state.settings.reminders, state.settings.language, state.garden.status, state.garden.reminder]);
+  }, [ready, state.onboarded, state.items, state.settings.reminders, state.settings.language, state.garden.status, state.garden.reminder]);
 
   // The latest state, readable inside callbacks without making them change every render.
   const stateRef = useRef(state);

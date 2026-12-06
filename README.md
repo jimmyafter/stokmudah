@@ -50,7 +50,7 @@ Every item can have a thumbnail: take one or pick one from the gallery with the 
 
 ## Reminders
 
-Near-expiry, running-low and weekly-count reminders are scheduled on the phone itself (expo-notifications), rebuilt whenever stock or the switches change. They work offline. Turning a switch on asks for notification permission. They are local reminders, not server push, so they refresh when the app is opened.
+Near-expiry, running-low and weekly-count reminders are scheduled on the phone itself (expo-notifications), rebuilt whenever stock or the switches change. They work offline. The reminder switches for expiry and running low are on by default, so the phone's permission prompt appears by itself as soon as there is stock (only if the phone has never been asked; a "no" is not asked again, and Settings explains how to allow it later). Turning a switch on also asks. The Android channel is created before anything is scheduled. They are local reminders, not server push, so they refresh when the app is opened.
 
 ## AI photo scan
 

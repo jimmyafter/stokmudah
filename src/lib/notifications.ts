@@ -19,14 +19,32 @@ Notifications.setNotificationHandler({
   }),
 });
 
+async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: 'Reminders',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+}
+
+/**
+ * Reminders are on by default, so the phone's permission prompt has to appear without the person
+ * visiting Settings. This asks once, only while the phone has never been asked, so a "no" is never nagged.
+ */
+export async function askPermissionIfNeverAsked(): Promise<void> {
+  try {
+    await ensureChannel();
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted || current.status !== 'undetermined') return;
+    await Notifications.requestPermissionsAsync();
+  } catch {
+    // Not available here (for example some simulators). Reminders just stay off.
+  }
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'Reminders',
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
+    await ensureChannel();
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
@@ -69,6 +87,7 @@ export async function syncNotifications(
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted) return;
 
+    await ensureChannel();
     const channelId = Platform.OS === 'android' ? CHANNEL : undefined;
     const now = new Date();
 
