@@ -193,7 +193,7 @@ export const en = {
   'add.namePlaceholder': 'e.g. Fresh milk 1L',
   'add.suggest': 'You already have these. Tap to reuse:',
   'unit.pack': 'Pack',
-  'unit.carton': 'Carton/Box',
+  'unit.carton': 'Carton (whole)',
   'unit.kg': 'Kg',
   'unit.piece': 'Piece',
   'unit.litre': 'Litre',

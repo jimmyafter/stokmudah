@@ -195,7 +195,7 @@ export const ms: Record<TKey, string> = {
   'add.namePlaceholder': 'cth. Susu segar 1L',
   'add.suggest': 'Anda sudah ada ini. Ketik untuk guna semula:',
   'unit.pack': 'Pek',
-  'unit.carton': 'Karton/Kotak',
+  'unit.carton': 'Karton (seluruh)',
   'unit.kg': 'Kg',
   'unit.piece': 'Biji',
   'unit.litre': 'Liter',
