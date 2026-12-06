@@ -77,7 +77,15 @@ export default function StockScreen() {
 
       {/* Places come first in one row that swipes sideways, because the user can add more of them. */}
       <ChipScroller selectedIndex={place === 'all' ? 0 : placeIds(settings.places).indexOf(place) + 1}>
-        <Chip label={t('stock.all')} selected={place === 'all'} onPress={() => setPlace('all')} />
+        {/* All means everything: it clears the place and the status. */}
+        <Chip
+          label={t('stock.all')}
+          selected={place === 'all' && status === null}
+          onPress={() => {
+            setPlace('all');
+            setStatus(null);
+          }}
+        />
         {placeIds(settings.places).map((location) => (
           <Chip
             key={location}
