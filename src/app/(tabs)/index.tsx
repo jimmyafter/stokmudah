@@ -280,6 +280,12 @@ export default function HomeScreen() {
           </Text>
         </Card>
       ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.healthTitle')}
+          accessibilityHint={t('home.healthHint')}
+          onPress={() => router.push('/stock')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
           <HealthRing counts={counts} caption={t('home.healthy')} />
           <View style={{ flex: 1, gap: 8 }}>
@@ -304,6 +310,7 @@ export default function HomeScreen() {
             </View>
           </View>
         </Card>
+        </Pressable>
       )}
 
       <GardenRow />

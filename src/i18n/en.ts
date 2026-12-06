@@ -48,6 +48,7 @@ export const en = {
   'home.afternoon': 'Good afternoon',
   'home.evening': 'Good evening',
   'home.healthTitle': 'Your home stock',
+  'home.healthHint': 'Opens My stock',
   'home.healthy': 'healthy',
   'home.fine': '{n} items fine',
   'home.fine.one': '{n} item fine',

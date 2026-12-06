@@ -50,6 +50,7 @@ export const ms: Record<TKey, string> = {
   'home.afternoon': 'Selamat tengah hari',
   'home.evening': 'Selamat petang',
   'home.healthTitle': 'Stok rumah anda',
+  'home.healthHint': 'Buka Stok saya',
   'home.healthy': 'sihat',
   'home.fine': '{n} barang cukup',
   'home.fine.one': '{n} barang cukup',
