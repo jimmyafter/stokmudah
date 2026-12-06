@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Animated, Switch, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Pressable, Switch, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Confetti } from '@/components/confetti';
+import { GardenIntro } from '@/components/garden/garden-intro';
 import { HoldButton } from '@/components/garden/hold-button';
 import { PlantScene, type PlantMood } from '@/components/garden/plant-scene';
 import { Header } from '@/components/header';
@@ -42,6 +43,8 @@ export default function Garden() {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  // The introduction shows the first time (before any seed has ever been planted), and again from "How it works".
+  const [introOpen, setIntroOpen] = useState(garden.status === 'none' && garden.trees === 0);
   const lastStatus = useRef(garden.status);
 
   useEffect(() => {
@@ -160,10 +163,33 @@ export default function Garden() {
       <Button label={garden.status === 'none' ? t('garden.plantSeed') : t('garden.plantNew')} onPress={onPlant} />
     );
 
+  if (introOpen) {
+    return (
+      <GardenIntro
+        canPlant={garden.status === 'none'}
+        motion={!reduceMotion}
+        onPlant={() => {
+          onPlant();
+          setIntroOpen(false);
+        }}
+        onClose={() => setIntroOpen(false)}
+      />
+    );
+  }
+
   return (
     <>
       <Screen insetBottom>
-        <Header title={t('garden.title')} />
+        <Header
+          title={t('garden.title')}
+          right={
+            <Pressable accessibilityRole="button" onPress={() => setIntroOpen(true)} hitSlop={10} style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+              <Text variant="small" weight={800} color="primaryDark" style={{ textDecorationLine: 'underline' }}>
+                {t('garden.introLink')}
+              </Text>
+            </Pressable>
+          }
+        />
 
         <View>
           <PlantScene

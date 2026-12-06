@@ -25,6 +25,8 @@ export type IconName =
   | 'alert'
   | 'bulb'
   | 'flame'
+  | 'drop'
+  | 'clock'
   | 'tree';
 
 interface IconProps {
@@ -113,6 +115,15 @@ function glyph(name: IconName) {
           <Path d="M12 21v-8" />
           <Path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z" />
           <Path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z" />
+        </>
+      );
+    case 'drop':
+      return <Path d="M12 3c3.5 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-11z" />;
+    case 'clock':
+      return (
+        <>
+          <Circle cx="12" cy="12" r="9" />
+          <Path d="M12 7v5l3 2" />
         </>
       );
     case 'flame':
