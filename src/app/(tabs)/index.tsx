@@ -339,7 +339,8 @@ export default function HomeScreen() {
       ) : (
         <>
           <Button
-            label={t('home.justBought')}
+            label={t('home.addItem')}
+            icon={<Icon name="plus" color={theme.onPrimary} size={22} />}
             style={{ marginTop: 6 }}
             onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
           />

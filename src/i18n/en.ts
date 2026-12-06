@@ -59,7 +59,7 @@ export const en = {
   'home.useFirst': 'Use first',
   'home.seeAll': 'See all',
   'home.addFirst': 'Add your first item',
-  'home.justBought': 'Just bought',
+  'home.addItem': 'Add an item',
   'home.countStock': 'Count stock',
   'home.emptyTitle': 'Nothing here yet',
   'home.emptyBody': 'Tap the camera button to scan your first item.',

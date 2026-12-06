@@ -61,7 +61,7 @@ export const ms: Record<TKey, string> = {
   'home.useFirst': 'Guna dulu',
   'home.seeAll': 'Lihat semua',
   'home.addFirst': 'Tambah barang pertama anda',
-  'home.justBought': 'Baru beli',
+  'home.addItem': 'Tambah barang',
   'home.countStock': 'Kira stok',
   'home.emptyTitle': 'Belum ada apa-apa',
   'home.emptyBody': 'Tekan butang kamera untuk imbas barang pertama anda.',
