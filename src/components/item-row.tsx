@@ -47,7 +47,8 @@ export function useStatusLabel() {
     if ((status === 'expiring' || status === 'expired') && days !== null) {
       return { label: formatDays(t, days), tone: toneForStatus(status) };
     }
-    return { label: t(status === 'low' ? 'status.low' : 'status.fine'), tone: toneForStatus(status) };
+    const key = status === 'low' ? 'status.low' : status === 'finished' ? 'status.finished' : 'status.fine';
+    return { label: t(key), tone: toneForStatus(status) };
   };
 }
 

@@ -27,6 +27,7 @@ export const ms: Record<TKey, string> = {
 
   'status.fine': 'Cukup',
   'status.low': 'Hampir habis',
+  'status.finished': 'Habis',
   'status.expiring': 'Guna dulu',
   'status.expired': 'Tamat tempoh',
 
@@ -74,6 +75,7 @@ export const ms: Record<TKey, string> = {
   'stock.all': 'Semua',
   'stock.low': 'Hampir habis',
   'stock.expiring': 'Hampir luput',
+  'stock.finished': 'Habis',
   'stock.noResults': 'Tiada barang yang sepadan.',
 
   'item.open': '{unit} dibuka',
@@ -276,6 +278,7 @@ export const ms: Record<TKey, string> = {
   'shop.payday': 'Minggu gaji · {date}',
   'shop.estimate': 'Anggaran RM {n}',
   'shop.note': 'Disusun daripada barang yang hampir habis atau hampir tamat tempoh. Buang tanda untuk keluarkan.',
+  'shop.reasonFinished': 'Habis',
   'shop.reasonLow': 'Hampir habis',
   'shop.reasonExpiring': 'Hampir tamat tempoh',
   'shop.reasonExtra': 'Ditambah oleh anda',

@@ -25,6 +25,7 @@ export const en = {
 
   'status.fine': 'Fine',
   'status.low': 'Low',
+  'status.finished': 'Finished',
   'status.expiring': 'Use first',
   'status.expired': 'Expired',
 
@@ -72,6 +73,7 @@ export const en = {
   'stock.all': 'All',
   'stock.low': 'Low',
   'stock.expiring': 'Expiry soon',
+  'stock.finished': 'Finished',
   'stock.noResults': 'No items match.',
 
   'item.open': 'Open {unit}',
@@ -274,6 +276,7 @@ export const en = {
   'shop.payday': 'Payday week · {date}',
   'shop.estimate': 'Estimate RM {n}',
   'shop.note': 'Built from items that are low or about to expire. Untick anything you do not need.',
+  'shop.reasonFinished': 'Finished',
   'shop.reasonLow': 'Running low',
   'shop.reasonExpiring': 'Expiring soon',
   'shop.reasonExtra': 'Added by you',

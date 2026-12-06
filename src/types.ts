@@ -88,7 +88,7 @@ export interface ExtraLine {
   qty: number;
 }
 
-export type Status = 'expired' | 'expiring' | 'low' | 'fine';
+export type Status = 'expired' | 'expiring' | 'low' | 'finished' | 'fine';
 
 export type UsageKind = 'used' | 'thrown';
 

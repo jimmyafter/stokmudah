@@ -18,6 +18,7 @@ const TONES: Record<Tone, { bg: ColorName; fg: ColorName }> = {
 export function toneForStatus(status: Status): Tone {
   if (status === 'fine') return 'green';
   if (status === 'low') return 'amber';
+  // 'finished', 'expiring' and 'expired' are all red.
   return 'red';
 }
 

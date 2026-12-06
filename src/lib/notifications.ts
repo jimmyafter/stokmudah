@@ -93,7 +93,7 @@ export async function syncNotifications(
     }
 
     if (reminders.low) {
-      const low = items.filter((item) => statusOf(item, now) === 'low');
+      const low = items.filter((item) => ['low', 'finished'].includes(statusOf(item, now)));
       if (low.length) {
         await Notifications.scheduleNotificationAsync({
           content: {

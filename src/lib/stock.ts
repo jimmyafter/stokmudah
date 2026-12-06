@@ -32,6 +32,8 @@ export function daysToExpiry(item: Item, today: Date = new Date()): number | nul
 }
 
 export function statusOf(item: Item, today: Date = new Date()): Status {
+  // Nothing left: "Finished", which is stronger than "Low".
+  if (item.quantity <= 0) return 'finished';
   const days = daysToExpiry(item, today);
   if (days !== null && days < 0) return 'expired';
   if (days !== null && days <= item.warnDays) return 'expiring';
@@ -52,7 +54,8 @@ export function healthCounts(items: Item[], today: Date = new Date()): HealthCou
   for (const item of items) {
     const status = statusOf(item, today);
     if (status === 'fine') counts.fine += 1;
-    else if (status === 'low') counts.low += 1;
+    // Finished items still need buying, so the ring counts them with "running low".
+    else if (status === 'low' || status === 'finished') counts.low += 1;
     else counts.expiring += 1;
   }
   return counts;

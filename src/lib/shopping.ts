@@ -7,7 +7,7 @@ export interface ListLine {
   name: string;
   qty: number;
   location: Location | 'other';
-  reason: 'low' | 'expiring' | 'extra';
+  reason: 'low' | 'finished' | 'expiring' | 'extra';
   /** Estimated cost in RM, when a last price is known. */
   estimate?: number;
 }
@@ -26,7 +26,7 @@ export function suggestedLines(items: Item[], today: Date = new Date()): ListLin
       name: item.name,
       qty: item.usualQty,
       location: item.location,
-      reason: status === 'low' ? 'low' : 'expiring',
+      reason: status === 'low' ? 'low' : status === 'finished' ? 'finished' : 'expiring',
       estimate: item.price !== undefined ? item.price * item.usualQty : undefined,
     });
   }

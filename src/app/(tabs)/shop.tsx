@@ -150,7 +150,7 @@ export default function ShopScreen() {
             {group.lines.map((line) => {
               const on = !excluded[line.id];
               const reason =
-                line.reason === 'low' ? t('shop.reasonLow') : line.reason === 'expiring' ? t('shop.reasonExpiring') : t('shop.reasonExtra');
+                line.reason === 'low' ? t('shop.reasonLow') : line.reason === 'finished' ? t('shop.reasonFinished') : line.reason === 'expiring' ? t('shop.reasonExpiring') : t('shop.reasonExtra');
               return (
                 <Pressable
                   key={line.id}

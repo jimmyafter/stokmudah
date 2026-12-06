@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { ChipScroller } from '@/components/chip-scroller';
 import { Icon } from '@/components/icons';
 import { placeIds, placeName } from '@/lib/places';
 import { ItemRow } from '@/components/item-row';
@@ -13,28 +14,33 @@ import { daysToExpiry, unitsLeft } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Location } from '@/types';
 
-type Filter = 'all' | Location | 'low' | 'expiring';
+/** The second row of chips. Tapping the chosen one again clears it. */
+type StatusFilter = 'low' | 'expiring' | 'finished';
 
 
 export default function StockScreen() {
   const theme = useTheme();
   const { items, t, settings } = useInventory();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  // Place (first row) and status (second row) work together: Kitchen + Low shows low things in the kitchen.
+  const [place, setPlace] = useState<'all' | Location>('all');
+  const [status, setStatus] = useState<StatusFilter | null>(null);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
       if (needle && !item.name.toLowerCase().includes(needle)) return false;
-      if (filter === 'all') return true;
-      if (filter === 'low') return unitsLeft(item) <= item.minStock;
-      if (filter === 'expiring') {
+      if (place !== 'all' && item.location !== place) return false;
+      if (status === 'finished') return item.quantity <= 0;
+      // "Low" means some left but running short; nothing left is "Finished".
+      if (status === 'low') return item.quantity > 0 && unitsLeft(item) <= item.minStock;
+      if (status === 'expiring') {
         const days = daysToExpiry(item);
         return days !== null && days <= item.warnDays;
       }
-      return item.location === filter;
+      return true;
     });
-  }, [items, query, filter]);
+  }, [items, query, place, status]);
 
   return (
     <Screen>
@@ -69,18 +75,22 @@ export default function StockScreen() {
         />
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Chip label={t('stock.all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+      {/* Places come first in one row that swipes sideways, because the user can add more of them. */}
+      <ChipScroller selectedIndex={place === 'all' ? 0 : placeIds(settings.places).indexOf(place) + 1}>
+        <Chip label={t('stock.all')} selected={place === 'all'} onPress={() => setPlace('all')} />
         {placeIds(settings.places).map((location) => (
           <Chip
             key={location}
             label={placeName(t, settings.places, location)}
-            selected={filter === location}
-            onPress={() => setFilter(location)}
+            selected={place === location}
+            onPress={() => setPlace(location)}
           />
         ))}
-        <Chip label={t('stock.low')} selected={filter === 'low'} onPress={() => setFilter('low')} />
-        <Chip label={t('stock.expiring')} selected={filter === 'expiring'} onPress={() => setFilter('expiring')} />
+      </ChipScroller>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4 }}>
+        <Chip label={t('stock.low')} dot={theme.amber} selected={status === 'low'} onPress={() => setStatus(status === 'low' ? null : 'low')} />
+        <Chip label={t('stock.expiring')} dot={theme.red} selected={status === 'expiring'} onPress={() => setStatus(status === 'expiring' ? null : 'expiring')} />
+        <Chip label={t('stock.finished')} dot={theme.textMuted} selected={status === 'finished'} onPress={() => setStatus(status === 'finished' ? null : 'finished')} />
       </View>
 
       {visible.length === 0 ? (
