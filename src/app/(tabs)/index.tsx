@@ -342,7 +342,7 @@ export default function HomeScreen() {
             label={t('home.addItem')}
             icon={<Icon name="plus" color={theme.onPrimary} size={22} />}
             style={{ marginTop: 6 }}
-            onPress={() => router.push({ pathname: '/camera', params: { mode: 'receipt' } })}
+            onPress={() => router.push('/camera')}
           />
           {soon.length === 0 ? <PotatoHelper motion={motion} /> : null}
         </>
