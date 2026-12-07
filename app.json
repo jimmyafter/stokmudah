@@ -24,7 +24,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.stokmudah.app"
+      "package": "com.stokmudah.app",
+      "permissions": [
+        "android.permission.READ_CONTACTS"
+      ]
     },
     "web": {
       "output": "static",
@@ -56,6 +59,12 @@
         {
           "photosPermission": "StokMudah lets you pick a photo of an item from your gallery.",
           "cameraPermission": "StokMudah uses the camera to take a photo of an item."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "StokMudah lets you pick a contact so you do not have to type their name and WhatsApp number."
         }
       ]
     ],

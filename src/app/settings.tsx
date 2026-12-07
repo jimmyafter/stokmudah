@@ -21,7 +21,8 @@ import { getScanUsage } from '@/lib/scan-usage';
 import { fontFor, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pickBackup, shareBackup, type BackupFile } from '@/lib/backup';
-import { isPlausiblePhone } from '@/lib/whatsapp';
+import { pickContact } from '@/lib/pick-contact';
+import { isPlausiblePhone, normalizePhone } from '@/lib/whatsapp';
 import { useInventory } from '@/store/inventory';
 import type { Reminders } from '@/types';
 
@@ -134,6 +135,7 @@ export default function SettingsScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState(false);
+  const [fromContacts, setFromContacts] = useState(false);
 
   const inputStyle = {
     minHeight: 48,
@@ -155,7 +157,21 @@ export default function SettingsScreen() {
     setName('');
     setPhone('');
     setError(false);
+    setFromContacts(false);
     setAdding(false);
+  }
+
+  async function chooseFromContacts() {
+    const result = await pickContact({ title: t('settings.pickNumber'), cancel: t('common.cancel') });
+    if (result.ok) {
+      setName(result.contact.name);
+      setPhone(result.contact.phone);
+      setError(false);
+      setFromContacts(true);
+      setAdding(true);
+    } else if (result.reason === 'denied') Alert.alert(t('settings.contactsDenied'));
+    else if (result.reason === 'no-number') Alert.alert(t('settings.noNumber'));
+    else if (result.reason === 'failed') Alert.alert(t('settings.contactsFailed'));
   }
 
   const reminders: { key: keyof Reminders; title: string; hint: string }[] = [
@@ -231,6 +247,14 @@ export default function SettingsScreen() {
         ))}
         {adding ? (
           <View style={{ gap: 8 }}>
+            {fromContacts ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.primarySoft, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
+                <Icon name="check" color={theme.primaryDark} size={16} strokeWidth={2.6} />
+                <Text variant="small" weight={700} color="primaryDark" style={{ flex: 1 }}>
+                  {t('settings.fromContacts')}
+                </Text>
+              </View>
+            ) : null}
             <TextInput
               value={name}
               onChangeText={setName}
@@ -252,14 +276,45 @@ export default function SettingsScreen() {
               <Text variant="tiny" color="redText">
                 {t('settings.contactInvalid')}
               </Text>
+            ) : isPlausiblePhone(phone) ? (
+              <Text variant="tiny" color="textMuted">
+                {t('settings.willSendTo', { number: normalizePhone(phone) })}
+              </Text>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label={t('common.cancel')} variant="secondary" small style={{ flex: 1 }} onPress={() => setAdding(false)} />
+              <Button
+                label={t('common.cancel')}
+                variant="secondary"
+                small
+                style={{ flex: 1 }}
+                onPress={() => {
+                  setAdding(false);
+                  setFromContacts(false);
+                }}
+              />
               <Button label={t('common.save')} small style={{ flex: 1 }} onPress={saveContact} />
             </View>
           </View>
         ) : settings.recipients.length < MAX_RECIPIENTS ? (
-          <Button label={`+ ${t('settings.addContact')}`} variant="dashed" small onPress={() => setAdding(true)} />
+          <>
+            <Text variant="tiny" color="textMuted">
+              {t('settings.contactPrivacy')}
+            </Text>
+            <Button
+              label={t('settings.chooseContact')}
+              small
+              icon={<Icon name="user" color={theme.onPrimary} size={20} strokeWidth={2} />}
+              onPress={chooseFromContacts}
+            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+              <Text variant="tiny" weight={700} color="textMuted">
+                {t('settings.or')}
+              </Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+            </View>
+            <Button label={`+ ${t('settings.typeContact')}`} variant="dashed" small onPress={() => setAdding(true)} />
+          </>
         ) : null}
       </Card>
 
