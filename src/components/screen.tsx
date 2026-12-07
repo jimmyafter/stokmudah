@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useRef, type ReactNode } from '
 import { KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarSpace } from '@/components/floating-tab-bar';
 import { useTheme } from '@/hooks/use-theme';
 
 interface ScreenProps {
@@ -9,6 +10,8 @@ interface ScreenProps {
   scroll?: boolean;
   /** Reserve room under the content for the bottom safe area (screens outside the tab bar). */
   insetBottom?: boolean;
+  /** Keep the bottom free for the floating tab bar (screens inside the tabs). */
+  tabBar?: boolean;
   contentStyle?: ViewStyle;
   footer?: ReactNode;
   /** Set false inside a bottom sheet, which has no status bar above it. */
@@ -31,9 +34,10 @@ export function useRevealOnFocus(): Reveal {
   return useContext(RevealContext);
 }
 
-export function Screen({ children, scroll = true, insetBottom = false, contentStyle, footer, insetTop = true }: ScreenProps) {
+export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, insetTop = true }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const barSpace = useTabBarSpace();
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const reveal = useCallback<Reveal>((target, anchor) => {
@@ -61,7 +65,7 @@ export function Screen({ children, scroll = true, insetBottom = false, contentSt
   const padding: ViewStyle = {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 24 + (insetBottom ? insets.bottom : 0),
+    paddingBottom: (tabBar ? barSpace : 24) + (insetBottom ? insets.bottom : 0),
     gap: 12,
   };
   return (
@@ -88,7 +92,7 @@ export function Screen({ children, scroll = true, insetBottom = false, contentSt
           style={{
             paddingHorizontal: 20,
             paddingTop: 12,
-            paddingBottom: 12 + (insetBottom ? insets.bottom : 0),
+            paddingBottom: (tabBar ? barSpace : 12) + (insetBottom ? insets.bottom : 0),
             borderTopWidth: 1,
             borderTopColor: theme.border,
             backgroundColor: theme.bg,

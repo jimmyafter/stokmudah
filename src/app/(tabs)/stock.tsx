@@ -43,7 +43,7 @@ export default function StockScreen() {
   }, [items, query, place, status]);
 
   return (
-    <Screen>
+    <Screen tabBar>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Text variant="title">{t('stock.title')}</Text>
         <Text variant="small" weight={600} color="textMuted">

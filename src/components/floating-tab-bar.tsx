@@ -13,82 +13,107 @@ type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0
 
 const ICONS: Record<string, IconName> = { index: 'home', stock: 'stock', shop: 'shop', insights: 'insights' };
 
+const BAR_HEIGHT = 68;
+const FADE_STEPS = 16;
+const FADE_ABOVE_BAR = 40;
+
+/** Space under the bottom safe area that the floating bar needs. Some Android phones report 0 for the bottom inset even with on-screen buttons, so keep a floor. */
+function useBottomGap(extra = 0) {
+  const insets = useSafeAreaInsets();
+  return Math.max(insets.bottom, extra, Platform.OS === 'android' ? 40 : 12) + 8;
+}
+
+/** Height a screen should keep free at its bottom so its last item can scroll above the floating bar. */
+export function useTabBarSpace() {
+  return BAR_HEIGHT + useBottomGap() + 12;
+}
+
 /** Floating pill bar: the active tab shows its label, the others are round icon buttons. */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets: navInsets }: BarProps) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { t } = useInventory();
-  // Some Android phones report 0 for the bottom inset even with on-screen buttons, so keep a floor.
-  const bottomGap = Math.max(insets.bottom, navInsets.bottom, Platform.OS === 'android' ? 40 : 12) + 8;
+  const bottomGap = useBottomGap(navInsets.bottom);
+  const fadeHeight = BAR_HEIGHT + bottomGap + FADE_ABOVE_BAR;
 
   return (
-    <View style={{ backgroundColor: theme.bg, paddingHorizontal: 16, paddingTop: 6, paddingBottom: bottomGap }}>
-      <View
-        style={{
-          height: 68,
-          borderRadius: 34,
-          backgroundColor: theme.surface,
-          paddingHorizontal: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          ...Shadow.bar,
-        }}>
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const title = descriptors[route.key].options.title ?? route.name;
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+      {/* A soft fade so lists scroll away behind the bar instead of being cut off. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: fadeHeight }}>
+        {Array.from({ length: FADE_STEPS }, (_, i) => (
+          <View
+            key={i}
+            style={{ flex: 1, backgroundColor: theme.bg, opacity: Math.min(0.96, ((i + 1) / FADE_STEPS) ** 0.85) }}
+          />
+        ))}
+      </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: bottomGap }}>
+        <View
+          style={{
+            height: BAR_HEIGHT,
+            borderRadius: BAR_HEIGHT / 2,
+            backgroundColor: theme.surface,
+            paddingHorizontal: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            ...Shadow.bar,
+          }}>
+          {state.routes.map((route, index) => {
+            const focused = state.index === index;
+            const title = descriptors[route.key].options.title ?? route.name;
 
-          if (route.name === 'add') {
+            if (route.name === 'add') {
+              return (
+                <Pressable
+                  key={route.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('camera.title')}
+                  onPress={() => router.push('/camera')}
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 28,
+                    backgroundColor: theme.deep,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  <Icon name="camera" color={theme.onDeep} size={26} />
+                </Pressable>
+              );
+            }
+
+            const icon = ICONS[route.name] ?? 'home';
             return (
               <Pressable
                 key={route.key}
-                accessibilityRole="button"
-                accessibilityLabel={t('camera.title')}
-                onPress={() => router.push('/camera')}
+                accessibilityRole="tab"
+                accessibilityLabel={title}
+                accessibilityState={{ selected: focused }}
+                onPress={() => {
+                  const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                  if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+                }}
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: theme.deep,
+                  height: focused ? 46 : 44,
+                  minWidth: 44,
+                  paddingHorizontal: focused ? 14 : 0,
+                  borderRadius: 23,
+                  backgroundColor: focused ? theme.primary : 'transparent',
+                  flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  gap: 6,
                 }}>
-                <Icon name="camera" color={theme.onDeep} size={26} />
+                <Icon name={icon} color={focused ? theme.onPrimary : theme.textMuted} size={22} />
+                {focused ? (
+                  <Text variant="small" weight={700} style={{ color: theme.onPrimary }}>
+                    {title}
+                  </Text>
+                ) : null}
               </Pressable>
             );
-          }
-
-          const icon = ICONS[route.name] ?? 'home';
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityLabel={title}
-              accessibilityState={{ selected: focused }}
-              onPress={() => {
-                const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-              }}
-              style={{
-                height: 48,
-                minWidth: 48,
-                paddingHorizontal: focused ? 18 : 0,
-                borderRadius: 24,
-                backgroundColor: focused ? theme.primary : theme.surfaceAlt,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}>
-              <Icon name={icon} color={focused ? theme.onPrimary : theme.textMuted} size={22} />
-              {focused ? (
-                <Text variant="small" weight={700} style={{ color: theme.onPrimary }}>
-                  {title}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        })}
+          })}
+        </View>
       </View>
     </View>
   );

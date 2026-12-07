@@ -70,7 +70,7 @@ export default function InsightsScreen() {
   // Nothing recorded yet: a friendly empty state, with a way to see what the screen will look like.
   if (!summary.hasAny && !example) {
     return (
-      <Screen>
+      <Screen tabBar>
         <Text variant="title">{t('insights.title')}</Text>
         <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
           <View style={{ width: 94, height: 142, overflow: 'hidden' }}>
@@ -110,7 +110,7 @@ export default function InsightsScreen() {
   const diff = data.current - data.previous;
 
   return (
-    <Screen>
+    <Screen tabBar>
       <Text variant="title">{t('insights.title')}</Text>
 
       {example ? (

@@ -198,7 +198,7 @@ export default function ShopScreen() {
   const nextRecipient = recipients.find((r) => r.id === queue[0]);
 
   return (
-    <Screen
+    <Screen tabBar
       footer={
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

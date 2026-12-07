@@ -181,7 +181,7 @@ export default function HomeScreen() {
   });
 
   return (
-    <Screen>
+    <Screen tabBar>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="small" color="textMuted">
