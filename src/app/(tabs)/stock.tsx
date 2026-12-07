@@ -10,7 +10,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { daysToExpiry, unitsLeft } from '@/lib/stock';
+import { daysToExpiry, isLow } from '@/lib/stock';
 import { useInventory } from '@/store/inventory';
 import type { Location } from '@/types';
 
@@ -33,7 +33,7 @@ export default function StockScreen() {
       if (place !== 'all' && item.location !== place) return false;
       if (status === 'finished') return item.quantity <= 0;
       // "Low" means some left but running short; nothing left is "Finished".
-      if (status === 'low') return item.quantity > 0 && unitsLeft(item) <= item.minStock;
+      if (status === 'low') return isLow(item);
       if (status === 'expiring') {
         const days = daysToExpiry(item);
         return days !== null && days <= item.warnDays;

@@ -31,13 +31,28 @@ export function daysToExpiry(item: Item, today: Date = new Date()): number | nul
   return soonest;
 }
 
+/**
+ * Where "Low" starts. Packs, bottles, litres and kg use the item's own level (about 30% of a pack).
+ * Things counted one by one have no half-full state, so a level that low would only ever say "Finished":
+ * eggs and other pieces turn Low at 3 or fewer, a whole bird at 1.
+ */
+export function lowLevel(item: Item): number {
+  if (item.unit === 'piece') return Math.max(item.minStock, 3);
+  if (item.unit === 'bird') return Math.max(item.minStock, 1);
+  return item.minStock;
+}
+
+export function isLow(item: Item): boolean {
+  return item.quantity > 0 && unitsLeft(item) <= lowLevel(item);
+}
+
 export function statusOf(item: Item, today: Date = new Date()): Status {
   // Nothing left: "Finished", which is stronger than "Low".
   if (item.quantity <= 0) return 'finished';
   const days = daysToExpiry(item, today);
   if (days !== null && days < 0) return 'expired';
   if (days !== null && days <= item.warnDays) return 'expiring';
-  if (unitsLeft(item) <= item.minStock) return 'low';
+  if (isLow(item)) return 'low';
   return 'fine';
 }
 
