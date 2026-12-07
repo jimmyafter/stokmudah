@@ -10,6 +10,16 @@ export function isCountedWhole(unit: Unit | undefined): boolean {
   return unit === 'piece' || unit === 'bird';
 }
 
+/** Where "Low" starts for a new item: one pack (bottle, kg...) left, or 3 pieces. A whole bird is low at 1. */
+export function defaultMinStock(unit: Unit | undefined): number {
+  return unit === 'piece' ? 3 : 1;
+}
+
+/** The smallest "low" level, and the step the stepper moves in. Whole-counted things step by 1, the rest by half. */
+export function lowStep(unit: Unit | undefined): { min: number; step: number } {
+  return isCountedWhole(unit) ? { min: 1, step: 1 } : { min: 0.5, step: 0.5 };
+}
+
 export function unitSingular(t: TFunction, unit: UnitChoice | undefined): string {
   return t(`unit.${unit ?? 'pack'}` as const);
 }

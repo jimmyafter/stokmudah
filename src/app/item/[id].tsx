@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useStatusLabel } from '@/components/item-row';
 import { PhotoTile } from '@/components/photo-tile';
-import { isCountedWhole, UNIT_CHOICES, unitPickLabel, unitPlural, unitSingular } from '@/lib/units';
+import { isCountedWhole, lowStep, UNIT_CHOICES, unitPickLabel, unitPlural, unitSingular } from '@/lib/units';
 import { ItemInfoRow } from '@/components/item-info-row';
 import { useToast } from '@/components/toast';
 import { PlacePicker } from '@/components/place-picker';
@@ -27,6 +27,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatDays, levelLabel } from '@/i18n';
 import { daysUntil, formatUserDate, toISODate, parseISODate, parseUserDate } from '@/lib/dates';
 import { unitsLeft } from '@/lib/stock';
+import { summarizeUsage } from '@/lib/usage';
 import { useInventory } from '@/store/inventory';
 import type { Category, Item, Location, Unit } from '@/types';
 
@@ -35,7 +36,7 @@ const CATEGORIES: Category[] = ['fresh', 'pantry', 'household', 'toiletries'];
 export default function ItemDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const { items, t, settings, language, removePack, deleteItem, excluded, toggleExcluded, updateItem } = useInventory();
+  const { items, t, settings, language, removePack, deleteItem, excluded, toggleExcluded, updateItem, usage } = useInventory();
   const statusLabel = useStatusLabel();
   const item = items.find((candidate) => candidate.id === id);
   const [editing, setEditing] = useState(false);
@@ -52,6 +53,7 @@ export default function ItemDetail() {
   const [category, setCategory] = useState<Category>('pantry');
   const [location, setLocation] = useState<Location>('kitchen');
   const [unit, setUnit] = useState<Unit>('pack');
+  const [lowAt, setLowAt] = useState(1);
 
   if (!item) {
     return (
@@ -70,6 +72,7 @@ export default function ItemDetail() {
   );
   const locale = language === 'ms' ? 'ms-MY' : 'en-MY';
   const unitWord = unitSingular(t, item.unit).toLowerCase();
+  const perWeek = summarizeUsage(item, usage).perWeek;
 
   return (
     <Screen
@@ -125,6 +128,7 @@ export default function ItemDetail() {
                 setCategory(item.category);
                 setLocation(item.location);
                 setUnit(item.unit ?? 'pack');
+                setLowAt(item.minStock);
                 setEditing(true);
               }}
               style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center', ...Shadow.card }}>
@@ -173,6 +177,44 @@ export default function ItemDetail() {
               <Chip key={u} label={unitPickLabel(t, u)} selected={unit === u} onPress={() => setUnit(u as Unit)} />
             ))}
           </View>
+          <Text variant="label" color="textMuted">
+            {t('item.lowTitle')}
+          </Text>
+          <Card style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <Text variant="h3" style={{ flex: 1 }}>
+                {t('item.lowWhen')}
+              </Text>
+              <Stepper
+                value={lowAt}
+                min={lowStep(unit).min}
+                step={lowStep(unit).step}
+                display={`${lowAt} ${(lowAt === 1 ? unitSingular(t, unit) : unitPlural(t, unit)).toLowerCase()}`}
+                onChange={setLowAt}
+                decreaseLabel={`${t('item.lowWhen')} −`}
+                increaseLabel={`${t('item.lowWhen')} +`}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text variant="small" color="textMuted" style={{ flex: 1 }}>
+                {t('item.lowHave', { n: Math.round(unitsLeft(item) * 10) / 10, unit: unitPlural(t, unit).toLowerCase() })}
+              </Text>
+              <Pill
+                label={item.quantity <= 0 ? t('status.finished') : unitsLeft(item) <= lowAt ? t('status.low') : t('status.fine')}
+                tone={item.quantity <= 0 ? 'red' : unitsLeft(item) <= lowAt ? 'amber' : 'green'}
+              />
+            </View>
+            {perWeek !== null && perWeek > 0 ? (
+              <Text variant="tiny" color="textMuted">
+                {t('item.lowHint', {
+                  rate: (Math.round(perWeek * 10) / 10).toString(),
+                  unit: unitPlural(t, unit).toLowerCase(),
+                  at: `${lowAt} ${(lowAt === 1 ? unitSingular(t, unit) : unitPlural(t, unit)).toLowerCase()}`,
+                  days: Math.max(1, Math.round(lowAt / (perWeek / 7))),
+                })}
+              </Text>
+            ) : null}
+          </Card>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
             <Button label={t('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setEditing(false)} />
             <Button
@@ -185,6 +227,7 @@ export default function ItemDetail() {
                   category,
                   location,
                   unit,
+                  minStock: lowAt,
                   // Pieces have no half-full open pack, so reset it.
                   ...(isCountedWhole(unit) ? { level: 1 } : {}),
                 });

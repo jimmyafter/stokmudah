@@ -8,11 +8,15 @@ interface StepperProps {
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  /** How much one tap changes the value (default 1). */
+  step?: number;
+  /** Text to show instead of the raw number, for example "2.5 packs". */
+  display?: string;
   decreaseLabel: string;
   increaseLabel: string;
 }
 
-export function Stepper({ value, onChange, min = 0, max = 99, decreaseLabel, increaseLabel }: StepperProps) {
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, display, decreaseLabel, increaseLabel }: StepperProps) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -20,7 +24,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, decreaseLabel, inc
         accessibilityRole="button"
         accessibilityLabel={decreaseLabel}
         disabled={value <= min}
-        onPress={() => onChange(Math.max(min, value - 1))}
+        onPress={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}
         style={{
           width: 44,
           height: 44,
@@ -37,13 +41,13 @@ export function Stepper({ value, onChange, min = 0, max = 99, decreaseLabel, inc
         </Text>
       </Pressable>
       <Text weight={800} style={{ fontSize: 20, minWidth: 28, textAlign: 'center' }}>
-        {value}
+        {display ?? value}
       </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={increaseLabel}
         disabled={value >= max}
-        onPress={() => onChange(Math.min(max, value + 1))}
+        onPress={() => onChange(Math.min(max, Math.round((value + step) * 100) / 100))}
         style={{
           width: 44,
           height: 44,
