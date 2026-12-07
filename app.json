@@ -8,7 +8,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "stokmudah",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "bundleIdentifier": "com.stokmudah.app"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#01644E",
@@ -16,7 +18,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.stokmudah.app"
     },
     "web": {
       "output": "static",

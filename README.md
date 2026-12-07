@@ -45,6 +45,10 @@ Data is stored on the device with AsyncStorage. A fresh install starts empty aft
 
 The app uses each install's Supabase user id as the RevenueCat user id, so the webhook knows whose plan to change. Restore purchase moves a subscription to a new install.
 
+## Google Play build
+
+The app id is `com.stokmudah.app` on Android and iOS (it cannot change after the first store upload). Google Play needs an app bundle signed with your own upload key: run the **Build Android App Bundle (Google Play)** workflow in GitHub Actions. It reads four repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), sets the version code to the run number so every upload is newer than the last, and attaches `stokmudah-aab` to the run. The older APK workflow is for installing on your own phone.
+
 ## Free plan, Premium and first run
 
 - **Free limits:** 30 tracked items (adding to an item you already track never counts) and 10 AI scans a month, enforced on the server. Premium is 150 scans a month and no item cap.
