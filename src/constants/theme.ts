@@ -4,6 +4,7 @@ export const Colors = {
     surface: '#FFFFFF',
     surfaceAlt: '#E7EEEA',
     border: '#E1EAE5',
+    barBorder: '#CFDDD6',
     track: '#E7EEEA',
     text: '#17302A',
     textSoft: '#3A4C45',
@@ -35,6 +36,7 @@ export const Colors = {
     surface: '#1C2723',
     surfaceAlt: '#24322C',
     border: '#2E3D36',
+    barBorder: '#3B4E45',
     track: '#2A3832',
     text: '#EAF1ED',
     textSoft: '#C5D3CB',
@@ -80,10 +82,10 @@ export const Shadow = {
   },
   bar: {
     shadowColor: '#1E4637',
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 10,
+    shadowOpacity: 0.26,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 14,
   },
 } as const;
 

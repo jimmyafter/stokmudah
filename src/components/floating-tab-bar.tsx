@@ -52,6 +52,8 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
             height: BAR_HEIGHT,
             borderRadius: BAR_HEIGHT / 2,
             backgroundColor: theme.surface,
+            borderWidth: 1.5,
+            borderColor: theme.barBorder,
             paddingHorizontal: 12,
             flexDirection: 'row',
             alignItems: 'center',
