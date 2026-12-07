@@ -9,7 +9,12 @@
     "scheme": "stokmudah",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.stokmudah.app"
+      "bundleIdentifier": "com.stokmudah.app",
+      "supportsTablet": false,
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {

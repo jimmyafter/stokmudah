@@ -49,6 +49,10 @@ The app uses each install's Supabase user id as the RevenueCat user id, so the w
 
 The app id is `com.stokmudah.app` on Android and iOS (it cannot change after the first store upload). Google Play needs an app bundle signed with your own upload key: run the **Build Android App Bundle (Google Play)** workflow in GitHub Actions. It reads four repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), sets the version code to the run number so every upload is newer than the last, and attaches `stokmudah-aab` to the run. The older APK workflow is for installing on your own phone.
 
+## iPhone build (EAS)
+
+`eas.json` has three profiles: `development` (a dev client for testing), `preview` (installs on registered iPhones) and `production` (App Store and TestFlight, build number goes up by itself). Installing on a real iPhone, TestFlight and the App Store all need a paid Apple Developer account (USD 99 a year). One-time setup on your computer: `npx eas-cli@latest login`, `npx eas-cli@latest init` (links the project and adds its id to `app.json`), then `npx eas-cli@latest build --platform ios --profile preview` and answer the Apple sign-in prompts. EAS creates and stores the certificates for you. Without an Apple account you can still try the app on an iPhone through Expo Go.
+
 ## Free plan, Premium and first run
 
 - **Free limits:** 30 tracked items (adding to an item you already track never counts) and 10 AI scans a month, enforced on the server. Premium is 150 scans a month and no item cap.
