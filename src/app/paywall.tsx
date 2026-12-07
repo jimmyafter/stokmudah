@@ -138,8 +138,8 @@ export default function Paywall() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-        <Plan id="yearly" name={t('paywall.yearly')} price="RM 79" note={t('paywall.yearlyNote')} badge={t('paywall.bestValue')} />
-        <Plan id="monthly" name={t('paywall.monthly')} price="RM 9.90" note={t('paywall.monthlyNote')} />
+        <Plan id="yearly" name={t('paywall.yearly')} price="RM 49" note={t('paywall.yearlyNote')} badge={t('paywall.bestValue')} />
+        <Plan id="monthly" name={t('paywall.monthly')} price="RM 5.90" note={t('paywall.monthlyNote')} />
       </View>
     </Screen>
   );

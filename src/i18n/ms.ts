@@ -393,7 +393,7 @@ export const ms: Record<TKey, string> = {
   'paywall.yearly': 'Tahunan',
   'paywall.monthly': 'Bulanan',
   'paywall.bestValue': 'Paling berbaloi',
-  'paywall.yearlyNote': 'RM 6.58 sebulan',
+  'paywall.yearlyNote': 'RM 4.08 sebulan',
   'paywall.monthlyNote': 'Batal bila-bila masa',
   'paywall.cta': 'Teruskan',
   'paywall.notReady': 'Pembayaran diaktifkan dalam versi kedai aplikasi. Tiada caj dikenakan.',

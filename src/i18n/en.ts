@@ -391,7 +391,7 @@ export const en = {
   'paywall.yearly': 'Yearly',
   'paywall.monthly': 'Monthly',
   'paywall.bestValue': 'Best value',
-  'paywall.yearlyNote': 'RM 6.58 a month',
+  'paywall.yearlyNote': 'RM 4.08 a month',
   'paywall.monthlyNote': 'Cancel any time',
   'paywall.cta': 'Continue',
   'paywall.notReady': 'Payments are switched on in the store version of the app. Nothing was charged.',
