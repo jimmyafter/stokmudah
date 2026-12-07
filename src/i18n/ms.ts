@@ -215,6 +215,8 @@ export const ms: Record<TKey, string> = {
   'add.cartonOf': 'Unit',
   'add.cartonTotal': '{n} karton = {total} {unit}',
   'add.pricePer': 'Harga satu {unit} (RM)',
+  'add.pricePerCarton': "Harga setiap karton (RM)",
+  'add.priceResult': "= RM {price} setiap {unit}",
   'unit.bottle': 'Botol',
   'units.bottle': 'Botol',
   'loc.other': 'Lain-lain',

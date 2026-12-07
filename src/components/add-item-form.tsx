@@ -89,6 +89,10 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
   const [dateText, setDateText] = useState('');
   const manualDate = parseUserDate(dateText);
   const [price, setPrice] = useState('');
+  // With Carton chosen the box asks for the carton's price (what the receipt shows); the item stores the price per piece or pack.
+  const typedPrice = parseFloat(price.replace(',', '.'));
+  const unitPrice = Number.isFinite(typedPrice) ? (byCarton ? typedPrice / perCarton : typedPrice) : undefined;
+  const innerWord = unitSingular(t, byCarton ? inner : unitChoice).toLowerCase();
   const [missingName, setMissingName] = useState(false);
   const nameBlock = useRef<Measurable | null>(null);
   const suggestBlock = useRef<Measurable | null>(null);
@@ -171,7 +175,6 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       router.push({ pathname: '/paywall', params: { reason: 'items' } });
       return;
     }
-    const parsed = parseFloat(price.replace(',', '.'));
     leave(() =>
     onSave({
       name,
@@ -185,7 +188,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       photo: itemPhoto,
       photoFull: itemPhotoFull,
       expiry: expiry === 'manual' ? (manualDate ?? undefined) : expiry === 'scanned' ? initialExpiry : expiryDate(expiry),
-      price: Number.isFinite(parsed) ? parsed : undefined,
+      price: unitPrice !== undefined ? Math.round(unitPrice * 100) / 100 : undefined,
     }));
   }
 
@@ -274,7 +277,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
                 setUnitChoice(item.perCarton ? 'carton' : (item.unit ?? 'pack'));
                 if (item.perCarton && (item.unit === 'pack' || item.unit === 'piece')) setInner(item.unit);
                 if (item.perCarton) setPerCarton(item.perCarton);
-                if (item.price !== undefined) setPrice(item.price.toFixed(2));
+                if (item.price !== undefined) setPrice((item.perCarton ? item.price * item.perCarton : item.price).toFixed(2));
                 setTyped(false);
               }}
               style={{
@@ -403,7 +406,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
       <PlacePicker value={location} onChange={setLocation} />
 
       <Text variant="label" color="textMuted" style={{ marginTop: 6 }}>
-        {t('add.pricePer', { unit: unitSingular(t, byCarton ? inner : unitChoice).toLowerCase() })}
+        {byCarton ? t('add.pricePerCarton') : t('add.pricePer', { unit: innerWord })}
       </Text>
       <TextInput
         value={price}
@@ -411,7 +414,7 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
         keyboardType="decimal-pad"
         placeholder="0.00"
         placeholderTextColor={theme.textMuted}
-        accessibilityLabel={t('add.pricePer', { unit: unitSingular(t, byCarton ? inner : unitChoice).toLowerCase() })}
+        accessibilityLabel={byCarton ? t('add.pricePerCarton') : t('add.pricePer', { unit: innerWord })}
         style={{
           minHeight: 48,
           paddingHorizontal: 14,
@@ -424,6 +427,11 @@ export function AddItemForm({ initialName, barcode, initialCategory, initialExpi
           fontSize: 15,
         }}
       />
+      {byCarton && unitPrice !== undefined && unitPrice > 0 ? (
+        <Text variant="small" weight={700} color="primaryDark">
+          {t('add.priceResult', { price: unitPrice.toFixed(2), unit: innerWord })}
+        </Text>
+      ) : null}
       <RevealSuggestions count={suggestions.length} target={suggestBlock} anchor={nameBlock} />
       <ConfirmSheet
         visible={askDiscard}

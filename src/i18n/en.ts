@@ -213,6 +213,8 @@ export const en = {
   'add.cartonOf': 'Unit',
   'add.cartonTotal': '{n} cartons = {total} {unit}',
   'add.pricePer': 'Price per {unit} (RM)',
+  'add.pricePerCarton': "Price per carton (RM)",
+  'add.priceResult': "= RM {price} per {unit}",
   'unit.bottle': 'Bottle',
   'units.bottle': 'Bottles',
   'loc.other': 'Other',
