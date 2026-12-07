@@ -16,7 +16,6 @@ import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { type BackupData } from '@/lib/backup';
 import { defaultGarden, plant as plantSeedFn, settle, water as waterFn } from '@/lib/garden';
-import { defaultMinStock } from '@/lib/units';
 import { askPermissionIfNeverAsked, syncNotifications } from '@/lib/notifications';
 import { PURCHASE_KEEP_MONTHS, USAGE_KEEP_DAYS, type PurchaseEvent, type Category, type ExtraLine, type Garden, type Item, type Language, type Location, type Reminders, type Settings, type Unit, type UsageEvent, type UsageKind } from '@/types';
 
@@ -283,7 +282,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           level: purchase.level,
           unit: purchase.unit,
           perCarton: purchase.perCarton,
-          minStock: defaultMinStock(purchase.unit),
+          minStock: 0.3,
           usualQty: Math.max(1, purchase.packs),
           warnDays: purchase.category === 'fresh' ? 3 : 30,
           price: purchase.price,
