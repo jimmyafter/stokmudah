@@ -29,7 +29,8 @@ export default function StockScreen() {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
-      if (needle && !item.name.toLowerCase().includes(needle)) return false;
+      // Search matches the name or the category (so "toiletries" finds those items).
+      if (needle && !item.name.toLowerCase().includes(needle) && !t(`cat.${item.category}` as const).toLowerCase().includes(needle)) return false;
       if (place !== 'all' && item.location !== place) return false;
       if (status === 'finished') return item.quantity <= 0;
       // "Low" means some left but running short; nothing left is "Finished".
@@ -40,7 +41,7 @@ export default function StockScreen() {
       }
       return true;
     });
-  }, [items, query, place, status]);
+  }, [items, query, place, status, t]);
 
   return (
     <Screen tabBar>
