@@ -170,7 +170,6 @@ export function sampleItems(today: Date = new Date()): Item[] {
 
 export const sampleRecipients: Recipient[] = [
   { id: 'r1', name: 'Abang', phone: '+60 12-345 6789' },
-  { id: 'r2', name: 'Mak', phone: '+60 13-222 3344' },
 ];
 
 export const defaultSettings: Settings = {
@@ -182,7 +181,6 @@ export const defaultSettings: Settings = {
   reminders: { expiry: true, low: true, weekly: false },
 };
 
-export const MAX_RECIPIENTS = 3;
 export const FREE_ITEM_LIMIT = 30;
 export const FREE_SCAN_LIMIT = 10;
 export const PREMIUM_SCAN_LIMIT = 150;

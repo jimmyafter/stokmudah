@@ -4,7 +4,6 @@ import { Alert, Animated, Linking, PanResponder, Pressable, TextInput, View } fr
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
-import { SendToSheet } from '@/components/send-to-sheet';
 import { useToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
@@ -128,9 +127,6 @@ export default function ShopScreen() {
   const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [queue, setQueue] = useState<string[]>([]);
-  const [sendOpen, setSendOpen] = useState(false);
 
   const today = new Date();
   const lines = useMemo<ListLine[]>(
@@ -152,9 +148,7 @@ export default function ShopScreen() {
     month: 'short',
   });
 
-  const recipients = settings.recipients;
-  const isSelected = (id: string) => selected[id] ?? true;
-  const chosen = recipients.filter((r) => isSelected(r.id));
+  const recipient = settings.recipients[0];
 
   const message = () => buildWhatsAppMessage(checked, language, toISODate(addDays(today, 0)).slice(5).split('-').reverse().join('/'), settings.places);
 
@@ -166,18 +160,16 @@ export default function ShopScreen() {
     }
   }
 
+  /** One tap to the default person. */
   async function send() {
-    if (checked.length === 0 || chosen.length === 0) return;
-    const [first, ...rest] = chosen;
-    setQueue(rest.map((r) => r.id));
-    await open(whatsappUrl(first.phone, message()));
+    if (checked.length === 0 || !recipient) return;
+    await open(whatsappUrl(recipient.phone, message()));
   }
 
-  async function sendNext() {
-    const [nextId, ...rest] = queue;
-    const recipient = recipients.find((r) => r.id === nextId);
-    setQueue(rest);
-    if (recipient) await open(whatsappUrl(recipient.phone, message()));
+  /** WhatsApp's own picker: tick one person, many people or groups, and send once. */
+  async function pickInWhatsApp() {
+    if (checked.length === 0) return;
+    await open(whatsappShareUrl(message()));
   }
 
   function removeAdded(line: ListLine) {
@@ -195,63 +187,46 @@ export default function ShopScreen() {
     setAdding(false);
   }
 
-  const nextRecipient = recipients.find((r) => r.id === queue[0]);
-  const sendToText =
-    chosen.length === 0 ? t('shop.nobody') : chosen.length === 1 ? chosen[0].name : `${chosen[0].name} + ${chosen.length - 1}`;
-  const pickInWhatsApp = () => {
-    setSendOpen(false);
-    open(whatsappShareUrl(message()));
-  };
-
   return (
     <Screen tabBar
       footer={
-        <>
-          {nextRecipient ? (
-            <Button label={t('shop.nextRecipient', { name: nextRecipient.name })} variant="secondary" onPress={sendNext} />
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t('shop.sendTo')}: ${sendToText}`}
-                onPress={() => setSendOpen(true)}
-                hitSlop={8}
-                style={{ flexShrink: 1, gap: 1 }}>
-                <Text variant="tiny" weight={700} color="textMuted" style={{ letterSpacing: 0.4 }}>
-                  {t('shop.sendTo').toUpperCase()}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text variant="h3" weight={800} numberOfLines={1} style={{ flexShrink: 1 }}>
-                    {sendToText}
-                  </Text>
-                  <Icon name="chevron-down" color={theme.textMuted} size={18} strokeWidth={2.2} />
-                </View>
-              </Pressable>
-              <Button
-                label={t('shop.sendShort')}
-                variant="whatsapp"
-                icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
-                small
-                style={{ minHeight: 48, paddingHorizontal: 22 }}
-                disabled={checked.length === 0}
-                onPress={chosen.length === 0 ? pickInWhatsApp : send}
-              />
-            </View>
-          )}
-          <SendToSheet
-            visible={sendOpen}
-            title={t('shop.sendTo')}
-            hint={t('shop.sheetHint')}
-            recipients={recipients}
-            selected={isSelected}
-            onToggle={(id) => setSelected((cur) => ({ ...cur, [id]: !isSelected(id) }))}
-            emptyText={t('shop.noRecipients')}
-            chooseLabel={t('shop.group')}
-            onChoose={pickInWhatsApp}
-            doneLabel={t('common.done')}
-            onClose={() => setSendOpen(false)}
-          />
-        </>
+        recipient ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Button
+              label={t('shop.choose')}
+              variant="secondary"
+              small
+              icon={<Icon name="user" color={theme.primaryDark} size={20} strokeWidth={2} />}
+              style={{ minHeight: 48, paddingHorizontal: 16 }}
+              disabled={checked.length === 0}
+              onPress={pickInWhatsApp}
+            />
+            <Button
+              label={t('shop.sendToName', { name: recipient.name })}
+              variant="whatsapp"
+              icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
+              small
+              style={{ flex: 1, minHeight: 48 }}
+              disabled={checked.length === 0}
+              onPress={send}
+            />
+          </View>
+        ) : (
+          <View style={{ gap: 6, alignItems: 'center' }}>
+            <Button
+              label={t('shop.sendShort')}
+              variant="whatsapp"
+              icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
+              small
+              style={{ alignSelf: 'stretch', minHeight: 48 }}
+              disabled={checked.length === 0}
+              onPress={pickInWhatsApp}
+            />
+            <Text variant="tiny" color="textMuted">
+              {t('shop.chooseHint')}
+            </Text>
+          </View>
+        )
       }>
       <View style={{ gap: 4 }}>
         <Text variant="title">{t('shop.title')}</Text>

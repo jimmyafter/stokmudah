@@ -76,7 +76,10 @@ export interface Settings {
   name: string;
   /** Day of the month salary arrives (1 to 31). */
   paydayDay: number;
+  /** At most one: the default person the Shopping list is sent to. */
   recipients: Recipient[];
+  /** How many extra saved numbers were dropped when we moved to one default person. Shown once in Settings. */
+  trimmedRecipients?: number;
   /** Extra places the user added. */
   places: Place[];
   reminders: Reminders;

@@ -15,7 +15,7 @@ import { RestoreSheet } from '@/components/restore-sheet';
 import { Stepper } from '@/components/stepper';
 import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
-import { FREE_ITEM_LIMIT, FREE_SCAN_LIMIT, MAX_RECIPIENTS, PREMIUM_SCAN_LIMIT } from '@/data/sample';
+import { FREE_ITEM_LIMIT, FREE_SCAN_LIMIT, PREMIUM_SCAN_LIMIT } from '@/data/sample';
 import { versionLabel } from '@/lib/support';
 import { getScanUsage } from '@/lib/scan-usage';
 import { fontFor, Shadow } from '@/constants/theme';
@@ -74,7 +74,7 @@ function NameField() {
 export default function SettingsScreen() {
   const theme = useTheme();
   const {
-    t, settings, items, setLanguage, setPayday, setReminder, addRecipient, removeRecipient, resetDemo, clearAll, plan,
+    t, settings, items, setLanguage, setPayday, setReminder, setRecipient, removeRecipient, resetDemo, clearAll, plan,
     lastBackupAt, getBackupData, markBackedUp, restoreBackup,
   } = useInventory();
   const toast = useToast();
@@ -136,6 +136,9 @@ export default function SettingsScreen() {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState(false);
   const [fromContacts, setFromContacts] = useState(false);
+  const [changing, setChanging] = useState(false);
+
+  const recipient = settings.recipients[0];
 
   const inputStyle = {
     minHeight: 48,
@@ -150,10 +153,12 @@ export default function SettingsScreen() {
   } as const;
 
   function saveContact() {
-    if (!name.trim() || !isPlausiblePhone(phone) || !addRecipient(name, phone)) {
+    if (!name.trim() || !isPlausiblePhone(phone)) {
       setError(true);
       return;
     }
+    setRecipient(name, phone);
+    setChanging(false);
     setName('');
     setPhone('');
     setError(false);
@@ -220,31 +225,56 @@ export default function SettingsScreen() {
       <Card style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text variant="h3">{t('settings.recipients')}</Text>
-          <Text variant="tiny" weight={700} color="primaryDark">
-            {t('settings.recipientsCount', { n: settings.recipients.length, max: MAX_RECIPIENTS })}
+          <Text variant="tiny" weight={700} color="textMuted">
+            {t('settings.optional')}
           </Text>
         </View>
-        {settings.recipients.map((r, i) => (
-          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-            <Avatar name={r.name} index={i} size={32} />
-            <Text variant="h3" style={{ flex: 1 }}>
-              {r.name}
-            </Text>
+        {recipient && !changing ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
+              <Avatar name={recipient.name} index={0} size={36} />
+              <View style={{ flex: 1 }}>
+                <Text variant="h3" numberOfLines={1}>
+                  {recipient.name}
+                </Text>
+                <Text variant="small" color="textMuted">
+                  {recipient.phone}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('settings.change')} ${recipient.name}`}
+                onPress={() => setChanging(true)}
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text variant="small" weight={700} color="primaryDark">
+                  {t('settings.change')}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('common.remove')} ${recipient.name}`}
+                onPress={removeRecipient}
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: 'center', marginLeft: 6 }}>
+                <Text variant="small" weight={700} color="redText">
+                  {t('common.remove')}
+                </Text>
+              </Pressable>
+            </View>
             <Text variant="small" color="textMuted">
-              {r.phone}
+              {t('settings.recipientNote')}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t('common.remove')} ${r.name}`}
-              onPress={() => removeRecipient(r.id)}
-              hitSlop={8}
-              style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text variant="small" weight={700} color="redText">
-                {t('common.remove')}
-              </Text>
-            </Pressable>
-          </View>
-        ))}
+            {settings.trimmedRecipients ? (
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: theme.amberSoft, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+                <Icon name="alert" color={theme.amberText} size={16} strokeWidth={2.2} />
+                <Text variant="tiny" weight={600} style={{ flex: 1, color: theme.amberText }}>
+                  {t('settings.recipientTrimmed', { n: settings.trimmedRecipients + 1, name: recipient.name })}
+                </Text>
+              </View>
+            ) : null}
+          </>
+        ) : null}
         {adding ? (
           <View style={{ gap: 8 }}>
             {fromContacts ? (
@@ -290,12 +320,13 @@ export default function SettingsScreen() {
                 onPress={() => {
                   setAdding(false);
                   setFromContacts(false);
+                  setChanging(false);
                 }}
               />
               <Button label={t('common.save')} small style={{ flex: 1 }} onPress={saveContact} />
             </View>
           </View>
-        ) : settings.recipients.length < MAX_RECIPIENTS ? (
+        ) : !recipient || changing ? (
           <>
             <Text variant="tiny" color="textMuted">
               {t('settings.contactPrivacy')}
@@ -314,6 +345,7 @@ export default function SettingsScreen() {
               <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
             </View>
             <Button label={`+ ${t('settings.typeContact')}`} variant="dashed" small onPress={() => setAdding(true)} />
+            {changing ? <Button label={t('common.cancel')} variant="ghost" small onPress={() => setChanging(false)} /> : null}
           </>
         ) : null}
       </Card>

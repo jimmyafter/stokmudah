@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { defaultSettings, FREE_ITEM_LIMIT, MAX_RECIPIENTS, sampleItems } from '@/data/sample';
+import { defaultSettings, FREE_ITEM_LIMIT, sampleItems } from '@/data/sample';
 import { toISODate } from '@/lib/dates';
 import { makeT, type TFunction } from '@/i18n';
 import { type BackupData } from '@/lib/backup';
@@ -114,8 +114,9 @@ interface InventoryValue {
   setName: (name: string) => void;
   setPayday: (day: number) => void;
   setReminder: (key: keyof Reminders, value: boolean) => void;
-  addRecipient: (name: string, phone: string) => boolean;
-  removeRecipient: (id: string) => void;
+  /** Saves the one default person the list is sent to (replaces any earlier one). */
+  setRecipient: (name: string, phone: string) => void;
+  removeRecipient: () => void;
   addExtra: (name: string, qty?: number) => void;
   /** Remove an item you added to the shopping list. Returns an undo function. */
   removeExtra: (id: string) => (() => void) | undefined;
@@ -154,6 +155,13 @@ function logUsage(usage: UsageEvent[], itemId: string, qty: number, kind: UsageK
   return [...usage.filter((e) => e.date >= cutoff), { itemId, date: toISODate(new Date()), qty, kind }];
 }
 
+/** One default person only. Older saves could hold up to three: keep the first and remember how many were dropped. */
+function oneRecipient(settings: Settings): Settings {
+  const list = settings.recipients ?? [];
+  if (list.length <= 1) return { ...settings, recipients: list };
+  return { ...settings, recipients: [list[0]], trimmedRecipients: list.length - 1 };
+}
+
 function seed(): Persisted {
   return { items: sampleItems(), settings: defaultSettings, extras: [], excluded: {}, onboarded: false, plan: 'free', usage: [], celebrated: false, garden: defaultGarden };
 }
@@ -171,7 +179,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           const saved = JSON.parse(raw) as Persisted;
           setState({
             items: saved.items ?? [],
-            settings: { ...defaultSettings, ...saved.settings },
+            settings: oneRecipient({ ...defaultSettings, ...saved.settings }),
             extras: saved.extras ?? [],
             excluded: saved.excluded ?? {},
             shopQty: saved.shopQty ?? {},
@@ -531,29 +539,24 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
-  const addRecipient = useCallback(
-    (name: string, phone: string): boolean => {
-      if (state.settings.recipients.length >= MAX_RECIPIENTS) return false;
-      patch((c) => {
-        if (c.settings.recipients.length >= MAX_RECIPIENTS) return c;
-        return {
-          ...c,
-          settings: {
-            ...c.settings,
-            recipients: [...c.settings.recipients, { id: makeId(), name: name.trim(), phone: phone.trim() }],
-          },
-        };
-      });
-      return true;
-    },
-    [patch, state.settings.recipients.length],
+  const setRecipient = useCallback(
+    (name: string, phone: string) =>
+      patch((c) => ({
+        ...c,
+        settings: {
+          ...c.settings,
+          recipients: [{ id: makeId(), name: name.trim(), phone: phone.trim() }],
+          trimmedRecipients: undefined,
+        },
+      })),
+    [patch],
   );
 
   const removeRecipient = useCallback(
-    (id: string) =>
+    () =>
       patch((c) => ({
         ...c,
-        settings: { ...c.settings, recipients: c.settings.recipients.filter((r) => r.id !== id) },
+        settings: { ...c.settings, recipients: [], trimmedRecipients: undefined },
       })),
     [patch],
   );
@@ -628,7 +631,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         patch((c) => ({
           ...c,
           items: data.items,
-          settings: { ...defaultSettings, ...data.settings },
+          settings: oneRecipient({ ...defaultSettings, ...data.settings }),
           extras: data.extras,
           excluded: data.excluded,
           usage: data.usage,
@@ -649,8 +652,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       patch((c) => {
         const places = [...c.settings.places];
         for (const place of data.settings.places ?? []) if (!places.some((p) => p.id === place.id)) places.push(place);
-        const recipients = [...c.settings.recipients];
-        for (const r of data.settings.recipients ?? []) if (!recipients.some((x) => x.phone === r.phone)) recipients.push(r);
+        // Only one default person: keep ours, or take the first one from the backup if we have none.
+        const recipients = c.settings.recipients.length > 0 ? c.settings.recipients : (data.settings.recipients ?? []).slice(0, 1);
         const extras = [...c.extras];
         for (const e of data.extras) if (!extras.some((x) => x.name.trim().toLowerCase() === e.name.trim().toLowerCase())) extras.push(e);
         return {
@@ -742,7 +745,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       setName,
       setPayday,
       setReminder,
-      addRecipient,
+      setRecipient,
       removeRecipient,
       addExtra,
       removeExtra,
@@ -764,7 +767,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }),
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
-      setPayday, setReminder, addRecipient, removeRecipient, addExtra, removeExtra,
+      setPayday, setReminder, setRecipient, removeRecipient, addExtra, removeExtra,
       toggleExcluded, setShopQty, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
