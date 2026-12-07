@@ -2,10 +2,9 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Animated, Linking, PanResponder, Pressable, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
+import { SendToSheet } from '@/components/send-to-sheet';
 import { useToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { fontFor } from '@/constants/theme';
@@ -52,17 +51,17 @@ function QtyStepper({
       disabled={disabled}
       hitSlop={6}
       onPress={onPress}
-      style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, opacity: disabled ? 0.4 : 1 }}>
+      style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? 'transparent' : theme.surface, opacity: disabled ? 0.45 : 1 }}>
       <Text weight={700} color="primary" style={{ fontSize: 20, lineHeight: 24 }}>
         {sign}
       </Text>
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: theme.primarySoft, borderRadius: 22, padding: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: changed ? theme.primarySoft : theme.bg, borderRadius: 18, padding: 2 }}>
       {btn(less, '−', value <= 1, () => onChange(value - 1))}
-      <View style={{ minWidth: 30, alignItems: 'center', borderRadius: 10, paddingVertical: 2, backgroundColor: changed ? theme.primarySoft : 'transparent' }}>
-        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 16 }}>
+      <View style={{ minWidth: 22, alignItems: 'center' }}>
+        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 15 }}>
           {value}
         </Text>
       </View>
@@ -131,6 +130,7 @@ export default function ShopScreen() {
   const [draft, setDraft] = useState('');
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [queue, setQueue] = useState<string[]>([]);
+  const [sendOpen, setSendOpen] = useState(false);
 
   const today = new Date();
   const lines = useMemo<ListLine[]>(
@@ -196,41 +196,61 @@ export default function ShopScreen() {
   }
 
   const nextRecipient = recipients.find((r) => r.id === queue[0]);
+  const sendToText =
+    chosen.length === 0 ? t('shop.nobody') : chosen.length === 1 ? chosen[0].name : `${chosen[0].name} + ${chosen.length - 1}`;
+  const pickInWhatsApp = () => {
+    setSendOpen(false);
+    open(whatsappShareUrl(message()));
+  };
 
   return (
     <Screen tabBar
       footer={
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Text variant="tiny" weight={700} color="textMuted">
-              {t('shop.sendTo')}
-            </Text>
-            {recipients.map((r) => (
-              <Chip
-                key={r.id}
-                label={`${isSelected(r.id) ? '✓ ' : ''}${r.name}`}
-                selected={isSelected(r.id)}
-                onPress={() => setSelected((s) => ({ ...s, [r.id]: !isSelected(r.id) }))}
-              />
-            ))}
-            <Chip label={t('shop.group')} onPress={() => open(whatsappShareUrl(message()))} disabled={checked.length === 0} />
-          </View>
-          {recipients.length === 0 ? (
-            <Text variant="tiny" color="textMuted">
-              {t('shop.noRecipients')}
-            </Text>
-          ) : null}
           {nextRecipient ? (
             <Button label={t('shop.nextRecipient', { name: nextRecipient.name })} variant="secondary" onPress={sendNext} />
           ) : (
-            <Button
-              label={t('shop.sendCount', { n: chosen.length })}
-              variant="whatsapp"
-              icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
-              disabled={checked.length === 0 || chosen.length === 0}
-              onPress={send}
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('shop.sendTo')}: ${sendToText}`}
+                onPress={() => setSendOpen(true)}
+                hitSlop={8}
+                style={{ flexShrink: 1, gap: 1 }}>
+                <Text variant="tiny" weight={700} color="textMuted" style={{ letterSpacing: 0.4 }}>
+                  {t('shop.sendTo').toUpperCase()}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text variant="h3" weight={800} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {sendToText}
+                  </Text>
+                  <Icon name="chevron-down" color={theme.textMuted} size={18} strokeWidth={2.2} />
+                </View>
+              </Pressable>
+              <Button
+                label={t('shop.sendShort')}
+                variant="whatsapp"
+                icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
+                small
+                style={{ minHeight: 48, paddingHorizontal: 22 }}
+                disabled={checked.length === 0}
+                onPress={chosen.length === 0 ? pickInWhatsApp : send}
+              />
+            </View>
           )}
+          <SendToSheet
+            visible={sendOpen}
+            title={t('shop.sendTo')}
+            hint={t('shop.sheetHint')}
+            recipients={recipients}
+            selected={isSelected}
+            onToggle={(id) => setSelected((cur) => ({ ...cur, [id]: !isSelected(id) }))}
+            emptyText={t('shop.noRecipients')}
+            chooseLabel={t('shop.group')}
+            onChoose={pickInWhatsApp}
+            doneLabel={t('common.done')}
+            onClose={() => setSendOpen(false)}
+          />
         </>
       }>
       <View style={{ gap: 4 }}>
@@ -238,13 +258,10 @@ export default function ShopScreen() {
         <Text variant="small" color="textMuted">
           {t('shop.payday', { date: paydayLabel })} · {t('shop.estimate', { n: Math.round(total) })}
         </Text>
-      </View>
-
-      <Card tone="soft" style={{ paddingVertical: 10 }}>
-        <Text variant="small" color="textSoft">
+        <Text variant="small" color="textMuted" style={{ marginTop: 4 }}>
           {t('shop.note')}
         </Text>
-      </Card>
+      </View>
 
       {groups.length === 0 ? (
         <Text variant="body" color="textMuted">
@@ -252,7 +269,7 @@ export default function ShopScreen() {
         </Text>
       ) : (
         groups.map((group) => (
-          <View key={group.location} style={{ gap: 8, marginTop: 4 }}>
+          <View key={group.location} style={{ gap: 6, marginTop: 4 }}>
             <Text variant="label" color="textMuted">
               {sectionLabel(group.location, language, settings.places)}
             </Text>
@@ -281,9 +298,10 @@ export default function ShopScreen() {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 12,
-                    minHeight: 56,
-                    paddingHorizontal: 14,
+                    gap: 10,
+                    minHeight: 52,
+                    paddingLeft: 12,
+                    paddingRight: 10,
                     paddingVertical: 8,
                     backgroundColor: theme.surface,
                     borderColor: theme.border,
@@ -292,8 +310,8 @@ export default function ShopScreen() {
                   }}>
                   <View
                     style={{
-                      width: 24,
-                      height: 24,
+                      width: 22,
+                      height: 22,
                       borderRadius: 7,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -304,7 +322,7 @@ export default function ShopScreen() {
                     {on ? <Icon name="check" color={theme.onPrimary} size={16} strokeWidth={3} /> : null}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text variant="h3" style={{ opacity: on ? 1 : 0.5 }}>
+                    <Text variant="h3" numberOfLines={2} style={{ opacity: on ? 1 : 0.5 }}>
                       {line.name}
                     </Text>
                     <Text variant="tiny" color="textMuted">
