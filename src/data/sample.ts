@@ -183,7 +183,7 @@ export const defaultSettings: Settings = {
 };
 
 export const MAX_RECIPIENTS = 3;
-export const FREE_ITEM_LIMIT = 40;
+export const FREE_ITEM_LIMIT = 30;
 export const FREE_SCAN_LIMIT = 10;
 export const PREMIUM_SCAN_LIMIT = 150;
 
