@@ -64,7 +64,7 @@ export const en = {
   'home.addItem': 'Add an item',
   'home.countStock': 'Count stock',
   'home.emptyTitle': 'Nothing here yet',
-  'home.emptyBody': 'Tap the camera button to scan your first item.',
+  'home.emptyBody': 'Tap the camera button or the button below to add your first item.',
   'home.nothingExpiring': 'Items that are running low or close to expiring will show up here soon. Keep adding items!',
 
   'stock.title': 'My stock',

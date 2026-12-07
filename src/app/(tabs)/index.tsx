@@ -272,12 +272,18 @@ export default function HomeScreen() {
             source={require('../../../assets/animations/empty-box.json')}
             autoPlay
             loop
-            style={{ width: 240, height: 240 }}
+            style={{ width: 180, height: 180 }}
           />
           <Text variant="h2">{t('home.emptyTitle')}</Text>
           <Text variant="body" color="textMuted" style={{ textAlign: 'center' }}>
             {t('home.emptyBody')}
           </Text>
+          <Button
+            label={t('home.addFirst')}
+            icon={<Icon name="plus" color={theme.onPrimary} size={22} />}
+            style={{ alignSelf: 'stretch', marginTop: 10 }}
+            onPress={() => router.push('/camera')}
+          />
         </Card>
       ) : (
         <Pressable
@@ -336,14 +342,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {items.length === 0 ? (
-        <Button
-          label={t('home.addFirst')}
-          icon={<Icon name="plus" color={theme.onPrimary} size={22} />}
-          style={{ marginTop: 6 }}
-          onPress={() => router.push('/camera')}
-        />
-      ) : (
+      {items.length === 0 ? null : (
         <>
           <Button
             label={t('home.addItem')}
