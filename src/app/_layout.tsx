@@ -13,13 +13,14 @@ import { useEffect, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { ToastProvider } from '@/components/toast';
+import { watchPlan } from '@/lib/billing';
 import { Colors } from '@/constants/theme';
 import { InventoryProvider, useInventory } from '@/store/inventory';
 
 SplashScreen.preventAutoHideAsync();
 
 function Gate({ children }: { children: ReactNode }) {
-  const { ready } = useInventory();
+  const { ready, setPlan } = useInventory();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -32,6 +33,12 @@ function Gate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (show) SplashScreen.hideAsync();
   }, [show]);
+
+  // The store is the source of truth for Premium: renewals, cancellations and restores all arrive here.
+  useEffect(() => {
+    if (!ready) return;
+    return watchPlan(setPlan);
+  }, [ready, setPlan]);
 
   return show ? <>{children}</> : null;
 }

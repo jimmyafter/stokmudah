@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { FREE_ITEM_LIMIT, FREE_SCAN_LIMIT, PREMIUM_SCAN_LIMIT } from '@/data/sample';
 import { useTheme } from '@/hooks/use-theme';
+import { billingAvailable, buy, loadOffers, restore, type Offers } from '@/lib/billing';
 import { useInventory } from '@/store/inventory';
 
 export default function Paywall() {
@@ -16,6 +17,57 @@ export default function Paywall() {
   const { t, setPlan, plan } = useInventory();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const [choice, setChoice] = useState<'yearly' | 'monthly'>('yearly');
+  const [offers, setOffers] = useState<Offers | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!billingAvailable) return;
+    let alive = true;
+    loadOffers().then((o) => alive && setOffers(o));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const onContinue = async () => {
+    if (!billingAvailable) {
+      Alert.alert(t('paywall.notReady'));
+      return;
+    }
+    const offer = choice === 'yearly' ? offers?.yearly : offers?.monthly;
+    if (!offer) {
+      Alert.alert(t('paywall.noPlans'));
+      return;
+    }
+    setBusy(true);
+    const result = await buy(offer.pkg);
+    setBusy(false);
+    if (result === 'premium') {
+      setPlan('premium');
+      Alert.alert(t('paywall.thanks'));
+      router.back();
+    } else if (result === 'pending') {
+      Alert.alert(t('paywall.pending'));
+    } else if (result === 'error') {
+      Alert.alert(t('paywall.failed'));
+    }
+  };
+
+  const onRestore = async () => {
+    if (!billingAvailable) {
+      Alert.alert(t('paywall.notReady'));
+      return;
+    }
+    setBusy(true);
+    const found = await restore();
+    setBusy(false);
+    if (found === null) Alert.alert(t('paywall.failed'));
+    else if (found) {
+      setPlan('premium');
+      Alert.alert(t('paywall.restored'));
+      router.back();
+    } else Alert.alert(t('paywall.nothingToRestore'));
+  };
 
   const Row = ({ label, free, premium }: { label: string; free: string; premium: string }) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.track }}>
@@ -74,7 +126,8 @@ export default function Paywall() {
         <>
           <Button
             label={t('paywall.cta')}
-            onPress={() => Alert.alert(t('paywall.notReady'))}
+            disabled={busy}
+            onPress={onContinue}
           />
           {__DEV__ ? (
             <Button
@@ -100,7 +153,7 @@ export default function Paywall() {
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -8 }}>
           <Icon name="close" color={theme.text} size={24} strokeWidth={2} />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => Alert.alert(t('paywall.notReady'))} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={onRestore} disabled={busy} hitSlop={10}>
           <Text variant="small" weight={700} color="primaryDark">
             {t('paywall.restore')}
           </Text>
@@ -143,8 +196,8 @@ export default function Paywall() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-        <Plan id="yearly" name={t('paywall.yearly')} price="RM 49" note={t('paywall.yearlyNote')} badge={t('paywall.bestValue')} />
-        <Plan id="monthly" name={t('paywall.monthly')} price="RM 5.90" note={t('paywall.monthlyNote')} />
+        <Plan id="yearly" name={t('paywall.yearly')} price={offers?.yearly?.price ?? 'RM 49'} note={offers?.yearly?.perMonth ? t('paywall.perMonthNote', { price: offers.yearly.perMonth }) : t('paywall.yearlyNote')} badge={t('paywall.bestValue')} />
+        <Plan id="monthly" name={t('paywall.monthly')} price={offers?.monthly?.price ?? 'RM 5.90'} note={t('paywall.monthlyNote')} />
       </View>
     </Screen>
   );
