@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarSpace } from '@/components/floating-tab-bar';
@@ -34,10 +34,26 @@ export function useRevealOnFocus(): Reveal {
   return useContext(RevealContext);
 }
 
+/** True while the on-screen keyboard is up. */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
 export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, insetTop = true }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const barSpace = useTabBarSpace();
+  // The floating tab bar hides behind the keyboard, so its reserved room is not needed while typing.
+  const keyboardOpen = useKeyboardOpen();
+  const tabBarSpace = useTabBarSpace();
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const reveal = useCallback<Reveal>((target, anchor) => {
@@ -65,7 +81,7 @@ export function Screen({ children, scroll = true, insetBottom = false, tabBar = 
   const padding: ViewStyle = {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: (tabBar ? barSpace : 24) + (insetBottom ? insets.bottom : 0),
+    paddingBottom: (tabBar && !keyboardOpen ? tabBarSpace : 24) + (insetBottom ? insets.bottom : 0),
     gap: 12,
   };
   return (
@@ -92,7 +108,7 @@ export function Screen({ children, scroll = true, insetBottom = false, tabBar = 
           style={{
             paddingHorizontal: 20,
             paddingTop: 12,
-            paddingBottom: (tabBar ? barSpace : 12) + (insetBottom ? insets.bottom : 0),
+            paddingBottom: (tabBar && !keyboardOpen ? tabBarSpace : 12) + (insetBottom ? insets.bottom : 0),
             borderTopWidth: 1,
             borderTopColor: theme.border,
             backgroundColor: theme.bg,
