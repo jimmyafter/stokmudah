@@ -383,6 +383,7 @@ export const ms: Record<TKey, string> = {
   'paywall.title': 'StokMudah Premium',
   'paywall.body': 'Jejak semua barang di rumah tanpa had, dan imbas lebih banyak dengan AI.',
   'paywall.reasonItems': 'Anda sudah sampai had percuma {max} barang.',
+  'paywall.reasonItemsHint': 'Barang anda selamat. Naik taraf ke Premium untuk terus menambah dan nikmati semua ciri.',
   'paywall.reasonScans': 'Imbasan AI percuma bulan ini sudah habis.',
   'paywall.items': 'Barang dijejak',
   'paywall.scans': 'Imbasan gambar AI',

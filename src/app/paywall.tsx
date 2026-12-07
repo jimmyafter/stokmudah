@@ -112,10 +112,15 @@ export default function Paywall() {
         {t('paywall.body')}
       </Text>
       {reason === 'items' || reason === 'scans' ? (
-        <Card tone="amber" style={{ paddingVertical: 10 }}>
+        <Card tone="amber" style={{ paddingVertical: 10, gap: 2 }}>
           <Text variant="small" weight={700} color="amberText">
             {reason === 'items' ? t('paywall.reasonItems', { max: FREE_ITEM_LIMIT }) : t('paywall.reasonScans')}
           </Text>
+          {reason === 'items' ? (
+            <Text variant="tiny" color="amberText">
+              {t('paywall.reasonItemsHint')}
+            </Text>
+          ) : null}
         </Card>
       ) : null}
 

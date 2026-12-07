@@ -381,6 +381,7 @@ export const en = {
   'paywall.title': 'StokMudah Premium',
   'paywall.body': 'Track everything at home with no limit, and scan more with AI.',
   'paywall.reasonItems': 'You have reached the free limit of {max} items.',
+  'paywall.reasonItemsHint': 'Your items are safe. Upgrade to Premium to keep adding and enjoy every feature.',
   'paywall.reasonScans': 'You have used this month’s free AI scans.',
   'paywall.items': 'Tracked items',
   'paywall.scans': 'AI photo scans',
