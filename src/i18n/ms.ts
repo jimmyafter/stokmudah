@@ -283,7 +283,7 @@ export const ms: Record<TKey, string> = {
   'shop.title': 'Senarai beli-belah',
   'shop.payday': 'Minggu gaji · {date}',
   'shop.estimate': 'Anggaran RM {n}',
-  'shop.note': 'Nyahtanda untuk langkau. Ketik nombor untuk ubah bilangan.',
+  'shop.note': 'Daripada barang yang hampir habis atau tamat tempoh. Nyahtanda untuk langkau. Ketik nombor untuk ubah bilangan.',
   'shop.qtyEdit': 'Ubah bilangan {name}',
   'shop.qtyLess': 'Kurangkan {name}',
   'shop.qtyMore': 'Tambah {name}',

@@ -281,7 +281,7 @@ export const en = {
   'shop.title': 'Shopping list',
   'shop.payday': 'Payday week · {date}',
   'shop.estimate': 'Estimate RM {n}',
-  'shop.note': 'Untick to skip. Tap a number to change how many.',
+  'shop.note': 'From items that are low or expiring. Untick to skip. Tap a number to change how many.',
   'shop.qtyEdit': 'Change how many {name}',
   'shop.qtyLess': 'Fewer {name}',
   'shop.qtyMore': 'More {name}',
