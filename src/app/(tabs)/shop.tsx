@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { useToast } from '@/components/toast';
 import { Text } from '@/components/text';
-import { fontFor } from '@/constants/theme';
+import { fontFor, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   buildWhatsAppMessage,
@@ -28,21 +28,41 @@ function paydayDate(day: number, today: Date): Date {
     : new Date(today.getFullYear(), today.getMonth() + 1, Math.min(day, 28));
 }
 
-function QtyStepper({
+/** The quantity: a small "× 2" chip. Tap it and − and + open in place; tap the number to close them again. */
+function QtyControl({
   value,
   changed,
+  open,
+  onToggle,
   onChange,
+  edit,
   less,
   more,
 }: {
   value: number;
   changed: boolean;
+  open: boolean;
+  onToggle: () => void;
   onChange: (n: number) => void;
-  name: string;
+  edit: string;
   less: string;
   more: string;
 }) {
   const theme = useTheme();
+  if (!open) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={edit}
+        hitSlop={8}
+        onPress={onToggle}
+        style={{ minWidth: 44, height: 32, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: changed ? theme.primarySoft : theme.border }}>
+        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 14 }}>
+          {`× ${value}`}
+        </Text>
+      </Pressable>
+    );
+  }
   const btn = (label: string, sign: '−' | '+', disabled: boolean, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
@@ -50,20 +70,20 @@ function QtyStepper({
       disabled={disabled}
       hitSlop={6}
       onPress={onPress}
-      style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? 'transparent' : theme.surface, opacity: disabled ? 0.45 : 1 }}>
-      <Text weight={700} color="primary" style={{ fontSize: 20, lineHeight: 24 }}>
+      style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
+      <Text weight={700} color={sign === '+' ? 'primary' : 'textMuted'} style={{ fontSize: 22, lineHeight: 26 }}>
         {sign}
       </Text>
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: changed ? theme.primarySoft : theme.bg, borderRadius: 18, padding: 2 }}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: 20, padding: 2 }, Shadow.card]}>
       {btn(less, '−', value <= 1, () => onChange(value - 1))}
-      <View style={{ minWidth: 22, alignItems: 'center' }}>
-        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 15 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={edit} onPress={onToggle} style={{ minWidth: 24, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+        <Text weight={800} color={changed ? 'primaryDark' : 'text'} style={{ fontSize: 16 }}>
           {value}
         </Text>
-      </View>
+      </Pressable>
       {btn(more, '+', value >= 99, () => onChange(value + 1))}
     </View>
   );
@@ -103,7 +123,7 @@ function SwipeRow({
 
   if (!enabled) return <>{children(() => {}, () => false)}</>;
   return (
-    <View style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: theme.red }}>
+    <View style={{ overflow: 'hidden', backgroundColor: theme.red }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -127,6 +147,8 @@ export default function ShopScreen() {
   const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
+  // The row whose − and + are open.
+  const [editing, setEditing] = useState<string | null>(null);
 
   const today = new Date();
   const lines = useMemo<ListLine[]>(
@@ -188,7 +210,7 @@ export default function ShopScreen() {
   }
 
   return (
-    <Screen tabBar
+    <Screen tabBar floatingFooter
       footer={
         recipient ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -197,7 +219,7 @@ export default function ShopScreen() {
               variant="secondary"
               small
               icon={<Icon name="user" color={theme.primaryDark} size={20} strokeWidth={2} />}
-              style={{ minHeight: 48, paddingHorizontal: 16 }}
+              style={{ minHeight: 52, paddingHorizontal: 18, ...Shadow.card }}
               disabled={checked.length === 0}
               onPress={pickInWhatsApp}
             />
@@ -206,7 +228,7 @@ export default function ShopScreen() {
               variant="whatsapp"
               icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
               small
-              style={{ flex: 1, minHeight: 48 }}
+              style={{ flex: 1, minHeight: 52, ...Shadow.card }}
               disabled={checked.length === 0}
               onPress={send}
             />
@@ -218,7 +240,7 @@ export default function ShopScreen() {
               variant="whatsapp"
               icon={<Icon name="chat" color={theme.onWhatsapp} size={22} strokeWidth={2} />}
               small
-              style={{ alignSelf: 'stretch', minHeight: 48 }}
+              style={{ alignSelf: 'stretch', minHeight: 52, ...Shadow.card }}
               disabled={checked.length === 0}
               onPress={pickInWhatsApp}
             />
@@ -244,8 +266,8 @@ export default function ShopScreen() {
         </Text>
       ) : (
         groups.map((group) => (
-          <View key={group.location} style={{ gap: 6, marginTop: 4 }}>
-            <Text variant="label" color="textMuted">
+          <View key={group.location} style={{ marginTop: 12 }}>
+            <Text variant="label" color="textMuted" style={{ marginBottom: 2 }}>
               {sectionLabel(group.location, language, settings.places)}
             </Text>
             {group.lines.map((line) => {
@@ -268,31 +290,32 @@ export default function ShopScreen() {
                   onAccessibilityAction={(e) => {
                     if (e.nativeEvent.actionName === 'remove') removeAdded(line);
                   }}
-                  onPress={() => (isOpen() ? close() : toggleExcluded(line.id))}
+                  onPress={() => {
+                    setEditing(null);
+                    if (isOpen()) close();
+                    else toggleExcluded(line.id);
+                  }}
                   onLongPress={isExtra ? () => removeAdded(line) : undefined}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 10,
-                    minHeight: 52,
-                    paddingLeft: 12,
-                    paddingRight: 10,
-                    paddingVertical: 8,
-                    backgroundColor: theme.surface,
-                    borderColor: theme.border,
-                    borderWidth: 1,
-                    borderRadius: 16,
+                    gap: 12,
+                    minHeight: 60,
+                    paddingVertical: 10,
+                    backgroundColor: theme.bg,
+                    borderBottomColor: theme.border,
+                    borderBottomWidth: 1,
                   }}>
                   <View
                     style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 7,
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: on ? theme.primary : 'transparent',
                       borderWidth: on ? 0 : 2,
-                      borderColor: theme.border,
+                      borderColor: theme.textMuted,
                     }}>
                     {on ? <Icon name="check" color={theme.onPrimary} size={16} strokeWidth={3} /> : null}
                   </View>
@@ -305,11 +328,13 @@ export default function ShopScreen() {
                       {line.estimate !== undefined ? ` · RM ${line.estimate.toFixed(2)}` : ''}
                     </Text>
                   </View>
-                  <QtyStepper
+                  <QtyControl
                     value={line.qty}
                     changed={line.reason === 'extra' ? line.qty !== 1 : shopQty[line.id] !== undefined}
+                    open={editing === line.id}
+                    onToggle={() => setEditing(editing === line.id ? null : line.id)}
                     onChange={(n) => setShopQty(line.id, n)}
-                    name={line.name}
+                    edit={t('shop.qtyEdit', { name: line.name })}
                     less={t('shop.qtyLess', { name: line.name })}
                     more={t('shop.qtyMore', { name: line.name })}
                   />

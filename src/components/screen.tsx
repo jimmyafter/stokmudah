@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Keyboard, KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Fade } from '@/components/fade';
 import { useTabBarSpace } from '@/components/floating-tab-bar';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -14,6 +15,8 @@ interface ScreenProps {
   tabBar?: boolean;
   contentStyle?: ViewStyle;
   footer?: ReactNode;
+  /** Show the footer as floating buttons over a soft fade (no bar, no line). It hides while the keyboard is up. */
+  floatingFooter?: boolean;
   /** Set false inside a bottom sheet, which has no status bar above it. */
   insetTop?: boolean;
 }
@@ -48,12 +51,14 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, insetTop = true }: ScreenProps) {
+export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, floatingFooter = false, insetTop = true }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // The floating tab bar hides behind the keyboard, so its reserved room is not needed while typing.
   const keyboardOpen = useKeyboardOpen();
   const tabBarSpace = useTabBarSpace();
+  const [footerHeight, setFooterHeight] = useState(52);
+  const floating = floatingFooter && !!footer && !keyboardOpen;
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const reveal = useCallback<Reveal>((target, anchor) => {
@@ -81,7 +86,7 @@ export function Screen({ children, scroll = true, insetBottom = false, tabBar = 
   const padding: ViewStyle = {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: (tabBar && !keyboardOpen ? tabBarSpace : 24) + (insetBottom ? insets.bottom : 0),
+    paddingBottom: (tabBar && !keyboardOpen ? tabBarSpace : 24) + (insetBottom ? insets.bottom : 0) + (floating ? footerHeight + 16 : 0),
     gap: 12,
   };
   return (
@@ -103,7 +108,18 @@ export function Screen({ children, scroll = true, insetBottom = false, tabBar = 
       ) : (
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
       )}
-      {footer ? (
+      {footer && floatingFooter ? (
+        keyboardOpen ? null : (
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: tabBar ? tabBarSpace : 12 + (insetBottom ? insets.bottom : 0) }}>
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -12, height: footerHeight + 52 }}>
+              <Fade color={theme.bg} id="footerFade" />
+            </View>
+            <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} style={{ paddingHorizontal: 16, gap: 6 }}>
+              {footer}
+            </View>
+          </View>
+        )
+      ) : footer ? (
         <View
           style={{
             paddingHorizontal: 20,
