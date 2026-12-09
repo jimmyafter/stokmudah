@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Linking, PanResponder, Pressable, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Alert, Animated, BackHandler, Keyboard, Linking, PanResponder, Pressable, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
@@ -103,19 +103,38 @@ function NameEdit({
 }) {
   const theme = useTheme();
   const [value, setValue] = useState(initial);
+  // Start with the cursor at the end of the text (nothing highlighted), then let the user move it freely.
+  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>({ start: initial.length, end: initial.length });
   const done = useRef(false);
+  const latest = useRef(value);
+  latest.current = value;
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    const next = value.trim();
+    const next = latest.current.trim();
     if (next) onSave(next);
     else onEmpty();
   };
+  // Android: the first Back press closes the keyboard, and that saves and leaves edit mode (the screen stays).
+  // Back with no keyboard showing does the same instead of leaving the screen.
+  useEffect(() => {
+    const hide = Keyboard.addListener('keyboardDidHide', finish);
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      finish();
+      return true;
+    });
+    return () => {
+      hide.remove();
+      back.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <TextInput
       autoFocus
-      selectTextOnFocus
       value={value}
+      selection={selection}
+      onSelectionChange={() => setSelection(undefined)}
       onChangeText={setValue}
       onSubmitEditing={finish}
       onBlur={finish}
