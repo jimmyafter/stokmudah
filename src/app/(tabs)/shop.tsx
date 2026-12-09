@@ -89,6 +89,45 @@ function QtyControl({
   );
 }
 
+/** The name of one of your own items, edited in place like a note. Done on the keyboard (or tapping away) saves it. */
+function NameEdit({
+  initial,
+  placeholder,
+  onSave,
+  onEmpty,
+}: {
+  initial: string;
+  placeholder: string;
+  onSave: (name: string) => void;
+  onEmpty: () => void;
+}) {
+  const theme = useTheme();
+  const [value, setValue] = useState(initial);
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    const next = value.trim();
+    if (next) onSave(next);
+    else onEmpty();
+  };
+  return (
+    <TextInput
+      autoFocus
+      selectTextOnFocus
+      value={value}
+      onChangeText={setValue}
+      onSubmitEditing={finish}
+      onBlur={finish}
+      returnKeyType="done"
+      placeholder={placeholder}
+      placeholderTextColor={theme.textMuted}
+      accessibilityLabel={placeholder}
+      style={{ color: theme.text, fontFamily: fontFor(700), fontSize: 16, paddingVertical: 0, minHeight: 22, borderBottomWidth: 1.5, borderBottomColor: theme.primary }}
+    />
+  );
+}
+
 const REMOVE_W = 96;
 
 /** A row you can swipe left to reveal a red Remove button. Only when `enabled`; otherwise it is just the row. */
@@ -144,11 +183,13 @@ function SwipeRow({
 export default function ShopScreen() {
   const theme = useTheme();
   const toast = useToast();
-  const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, removeExtra, toggleExcluded } = useInventory();
+  const { items, extras, excluded, shopQty, setShopQty, settings, t, language, addExtra, renameExtra, removeExtra, toggleExcluded } = useInventory();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   // The row whose − and + are open.
   const [editing, setEditing] = useState<string | null>(null);
+  // The own item whose name is being edited.
+  const [renaming, setRenaming] = useState<string | null>(null);
 
   const today = new Date();
   const lines = useMemo<ListLine[]>(
@@ -201,6 +242,21 @@ export default function ShopScreen() {
       actionLabel: undo ? t('toast.undo') : undefined,
       onAction: undo,
     });
+  }
+
+  /** Saved a new name for one of your own items. */
+  function saveName(line: ListLine, name: string) {
+    setRenaming(null);
+    if (name !== line.name) renameExtra(line.id, name);
+  }
+
+  /** Cleared the whole text: ask before removing the item (Undo is offered after). */
+  function emptyName(line: ListLine) {
+    setRenaming(null);
+    Alert.alert(t('shop.removeAsk', { name: line.name }), undefined, [
+      { text: t('shop.keep'), style: 'cancel' },
+      { text: t('shop.remove'), style: 'destructive', onPress: () => removeAdded(line) },
+    ]);
   }
 
   function submitExtra() {
@@ -275,6 +331,43 @@ export default function ShopScreen() {
               const reason =
                 line.reason === 'low' ? t('shop.reasonLow') : line.reason === 'finished' ? t('shop.reasonFinished') : line.reason === 'expiring' ? t('shop.reasonExpiring') : t('shop.reasonExtra');
               const isExtra = line.reason === 'extra';
+              const rowStyle = {
+                flexDirection: 'row' as const,
+                alignItems: 'center' as const,
+                gap: 12,
+                minHeight: 60,
+                paddingVertical: 10,
+                backgroundColor: theme.bg,
+                borderBottomColor: theme.border,
+                borderBottomWidth: 1,
+              };
+              const tick = (checkedOn: boolean) => (
+                <View
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: checkedOn ? theme.primary : 'transparent',
+                    borderWidth: checkedOn ? 0 : 2,
+                    borderColor: theme.textMuted,
+                  }}>
+                  {checkedOn ? <Icon name="check" color={theme.onPrimary} size={16} strokeWidth={3} /> : null}
+                </View>
+              );
+              const qty = (l: ListLine) => (
+                <QtyControl
+                  value={l.qty}
+                  changed={l.reason === 'extra' ? l.qty !== 1 : shopQty[l.id] !== undefined}
+                  open={editing === l.id}
+                  onToggle={() => setEditing(editing === l.id ? null : l.id)}
+                  onChange={(n) => setShopQty(l.id, n)}
+                  edit={t('shop.qtyEdit', { name: l.name })}
+                  less={t('shop.qtyLess', { name: l.name })}
+                  more={t('shop.qtyMore', { name: l.name })}
+                />
+              );
               return (
                 <SwipeRow
                   key={line.id}
@@ -282,63 +375,77 @@ export default function ShopScreen() {
                   label={t('shop.remove')}
                   onRemove={() => removeAdded(line)}>
                   {(close, isOpen) => (
+                isExtra ? (
+                <View
+                  accessibilityActions={[{ name: 'remove', label: t('shop.remove') }]}
+                  onAccessibilityAction={(e) => {
+                    if (e.nativeEvent.actionName === 'remove') removeAdded(line);
+                  }}
+                  style={rowStyle}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${line.name} × ${line.qty}`}
+                    hitSlop={10}
+                    onPress={() => {
+                      setEditing(null);
+                      if (isOpen()) close();
+                      else toggleExcluded(line.id);
+                    }}>
+                    {tick(on)}
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityHint={t('shop.reasonExtraHint')}
+                    onPress={() => {
+                      setEditing(null);
+                      if (isOpen()) close();
+                      else setRenaming(line.id);
+                    }}
+                    onLongPress={() => removeAdded(line)}
+                    style={{ flex: 1, minHeight: 40, justifyContent: 'center' }}>
+                    {renaming === line.id ? (
+                      <NameEdit
+                        initial={line.name}
+                        placeholder={t('shop.addPlaceholder')}
+                        onSave={(name) => saveName(line, name)}
+                        onEmpty={() => emptyName(line)}
+                      />
+                    ) : (
+                      <Text variant="h3" numberOfLines={2} style={{ opacity: on ? 1 : 0.5 }}>
+                        {line.name}
+                      </Text>
+                    )}
+                    <Text variant="tiny" color="textMuted">
+                      {t('shop.reasonExtraHint')}
+                    </Text>
+                  </Pressable>
+                  {qty(line)}
+                </View>
+                ) : (
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${line.name} × ${line.qty}`}
-                  accessibilityActions={isExtra ? [{ name: 'remove', label: t('shop.remove') }] : undefined}
-                  onAccessibilityAction={(e) => {
-                    if (e.nativeEvent.actionName === 'remove') removeAdded(line);
-                  }}
                   onPress={() => {
                     setEditing(null);
                     if (isOpen()) close();
                     else toggleExcluded(line.id);
                   }}
-                  onLongPress={isExtra ? () => removeAdded(line) : undefined}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    minHeight: 60,
-                    paddingVertical: 10,
-                    backgroundColor: theme.bg,
-                    borderBottomColor: theme.border,
-                    borderBottomWidth: 1,
-                  }}>
-                  <View
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: on ? theme.primary : 'transparent',
-                      borderWidth: on ? 0 : 2,
-                      borderColor: theme.textMuted,
-                    }}>
-                    {on ? <Icon name="check" color={theme.onPrimary} size={16} strokeWidth={3} /> : null}
-                  </View>
+                  style={rowStyle}>
+                  {tick(on)}
                   <View style={{ flex: 1 }}>
                     <Text variant="h3" numberOfLines={2} style={{ opacity: on ? 1 : 0.5 }}>
                       {line.name}
                     </Text>
                     <Text variant="tiny" color="textMuted">
-                      {isExtra ? t('shop.reasonExtraHint') : reason}
+                      {reason}
                       {line.estimate !== undefined ? ` · RM ${line.estimate.toFixed(2)}` : ''}
                     </Text>
                   </View>
-                  <QtyControl
-                    value={line.qty}
-                    changed={line.reason === 'extra' ? line.qty !== 1 : shopQty[line.id] !== undefined}
-                    open={editing === line.id}
-                    onToggle={() => setEditing(editing === line.id ? null : line.id)}
-                    onChange={(n) => setShopQty(line.id, n)}
-                    edit={t('shop.qtyEdit', { name: line.name })}
-                    less={t('shop.qtyLess', { name: line.name })}
-                    more={t('shop.qtyMore', { name: line.name })}
-                  />
+                  {qty(line)}
                 </Pressable>
+                )
                   )}
                 </SwipeRow>
               );

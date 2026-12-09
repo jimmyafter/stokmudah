@@ -119,6 +119,8 @@ interface InventoryValue {
   removeRecipient: () => void;
   addExtra: (name: string, qty?: number) => void;
   /** Remove an item you added to the shopping list. Returns an undo function. */
+  /** Changes the name of one of your own list items (a blank name is ignored). */
+  renameExtra: (id: string, name: string) => void;
   removeExtra: (id: string) => (() => void) | undefined;
   toggleExcluded: (id: string) => void;
   /** Change how many of a shopping-list line to buy (1 to 99). Only for this trip. */
@@ -567,6 +569,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const renameExtra = useCallback(
+    (id: string, name: string) => {
+      const next = name.trim();
+      if (!next) return;
+      patch((c) => ({ ...c, extras: c.extras.map((e) => (e.id === id ? { ...e, name: next } : e)) }));
+    },
+    [patch],
+  );
+
   const removeExtra = useCallback(
     (id: string): (() => void) | undefined => {
       const list = stateRef.current.extras;
@@ -748,6 +759,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       setRecipient,
       removeRecipient,
       addExtra,
+      renameExtra,
       removeExtra,
       toggleExcluded,
       resetDemo,
@@ -767,7 +779,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }),
     [
       ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
-      setPayday, setReminder, setRecipient, removeRecipient, addExtra, removeExtra,
+      setPayday, setReminder, setRecipient, removeRecipient, addExtra, renameExtra, removeExtra,
       toggleExcluded, setShopQty, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],
   );
