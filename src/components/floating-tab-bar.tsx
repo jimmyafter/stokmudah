@@ -2,6 +2,7 @@ import { router, type Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/icons';
 import { Text } from '@/components/text';
@@ -14,7 +15,8 @@ type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0
 const ICONS: Record<string, IconName> = { index: 'home', stock: 'stock', shop: 'shop', insights: 'insights' };
 
 const BAR_HEIGHT = 68;
-const FADE_STEPS = 16;
+/** Opacity of the page colour from the top of the fade (clear) to the bottom (almost solid). Eased, so there is no visible edge. */
+const FADE_STOPS = [0, 0.04, 0.14, 0.3, 0.52, 0.74, 0.9, 0.96];
 const FADE_ABOVE_BAR = 40;
 
 /** Space under the bottom safe area that the floating bar needs. Some Android phones report 0 for the bottom inset even with on-screen buttons, so keep a floor. */
@@ -39,12 +41,16 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
       {/* A soft fade so lists scroll away behind the bar instead of being cut off. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: fadeHeight }}>
-        {Array.from({ length: FADE_STEPS }, (_, i) => (
-          <View
-            key={i}
-            style={{ flex: 1, backgroundColor: theme.bg, opacity: Math.min(0.96, ((i + 1) / FADE_STEPS) ** 0.85) }}
-          />
-        ))}
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="barFade" x1="0" y1="0" x2="0" y2="1">
+              {FADE_STOPS.map((opacity, i) => (
+                <Stop key={i} offset={i / (FADE_STOPS.length - 1)} stopColor={theme.bg} stopOpacity={opacity} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#barFade)" />
+        </Svg>
       </View>
       <View style={{ paddingHorizontal: 16, paddingBottom: bottomGap }}>
         <View
