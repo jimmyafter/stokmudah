@@ -1,10 +1,48 @@
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import type { TFunction } from '@/i18n';
 import { addDays } from '@/lib/dates';
 import { daysToExpiry, statusOf } from '@/lib/stock';
 import type { Item, Reminders } from '@/types';
+
+/** Where tapping a reminder goes. Each scheduled reminder carries one of these in its data. */
+type Destination = 'stock' | 'stock-low' | 'stock-expiring' | 'garden';
+
+function open(to: Destination): { open: Destination } {
+  return { open: to };
+}
+
+/** Opens the screen a tapped reminder is about. Anything unrecognised just leaves the app on Home. */
+function go(to: unknown): void {
+  try {
+    const n = String(Date.now());
+    if (to === 'stock-low') router.navigate({ pathname: '/stock', params: { status: 'low', n } });
+    else if (to === 'stock-expiring') router.navigate({ pathname: '/stock', params: { status: 'expiring', n } });
+    else if (to === 'stock') router.navigate({ pathname: '/stock', params: { status: 'all', n } });
+    else if (to === 'garden') router.push('/garden');
+  } catch {
+    // Navigation not ready: the app simply stays where it opened.
+  }
+}
+
+/**
+ * Call once, from a screen that exists only after onboarding. Handles a tap on a reminder while the app is
+ * open, in the background, or closed (the tap that launched it is delivered here too).
+ */
+export function useOpenFromReminder(enabled: boolean): void {
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!enabled || !response) return;
+    if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const to = response.notification.request.content.data?.open;
+    // Forget the tap, so a later normal launch or re-render does not jump again.
+    Notifications.clearLastNotificationResponse();
+    go(to);
+  }, [enabled, response]);
+}
 
 const CHANNEL = 'reminders';
 const DAYS_AHEAD = 14;
@@ -105,6 +143,7 @@ export async function syncNotifications(
           content: {
             title: t('notify.expiryTitle'),
             body: t('notify.expiryBody', { names: list(due.map((d) => d.name)) }),
+            data: open('stock-expiring'),
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId },
         });
@@ -118,6 +157,7 @@ export async function syncNotifications(
           content: {
             title: t('notify.lowTitle'),
             body: t('notify.lowBody', { names: list(low.map((l) => l.name)) }),
+            data: open('stock-low'),
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 18, minute: 0, channelId },
         });
@@ -126,14 +166,14 @@ export async function syncNotifications(
 
     if (gardenReminder) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: t('notify.gardenTitle'), body: t('notify.gardenBody') },
+        content: { title: t('notify.gardenTitle'), body: t('notify.gardenBody'), data: open('garden') },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 8, minute: 0, channelId },
       });
     }
 
     if (reminders.weekly) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: t('notify.weeklyTitle'), body: t('notify.weeklyBody') },
+        content: { title: t('notify.weeklyTitle'), body: t('notify.weeklyBody'), data: open('stock') },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
           weekday: 1, // Sunday

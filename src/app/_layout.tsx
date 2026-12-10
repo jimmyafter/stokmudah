@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native';
 
 import { ToastProvider } from '@/components/toast';
 import { watchPlan } from '@/lib/billing';
+import { useOpenFromReminder } from '@/lib/notifications';
 import { Colors } from '@/constants/theme';
 import { InventoryProvider, useInventory } from '@/store/inventory';
 
@@ -45,6 +46,8 @@ function Gate({ children }: { children: ReactNode }) {
 
 function Routes({ palette }: { palette: (typeof Colors)['light'] | (typeof Colors)['dark'] }) {
   const { onboarded } = useInventory();
+  // Tapping a reminder opens the screen it is about (Stock with a filter, or the garden).
+  useOpenFromReminder(onboarded);
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }}>
       <Stack.Protected guard={!onboarded}>

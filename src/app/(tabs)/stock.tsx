@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
@@ -18,13 +19,26 @@ import type { Location } from '@/types';
 type StatusFilter = 'low' | 'expiring' | 'finished';
 
 
+/** A reminder can open Stock with a filter on (?status=low or expiring). Anything else clears the filter. */
+function statusFromParam(value: string | undefined): StatusFilter | null {
+  return value === 'low' || value === 'expiring' || value === 'finished' ? value : null;
+}
+
 export default function StockScreen() {
+  const params = useLocalSearchParams<{ status?: string; n?: string }>();
   const theme = useTheme();
   const { items, t, settings } = useInventory();
   const [query, setQuery] = useState('');
   // Place (first row) and status (second row) work together: Kitchen + Low shows low things in the kitchen.
   const [place, setPlace] = useState<'all' | Location>('all');
-  const [status, setStatus] = useState<StatusFilter | null>(null);
+  const [status, setStatus] = useState<StatusFilter | null>(() => statusFromParam(params.status));
+  // Opened again from a reminder while this screen is already up: apply that reminder's filter.
+  useEffect(() => {
+    if (!params.n) return;
+    setStatus(statusFromParam(params.status));
+    setPlace('all');
+    setQuery('');
+  }, [params.status, params.n]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
