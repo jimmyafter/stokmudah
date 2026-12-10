@@ -117,6 +117,8 @@ export const en = {
   'date.invalid': 'That date does not exist. Use day/month/year.',
   'add.typeDate': 'Or type the date',
   'batch.updated': 'Last updated {date}',
+  'item.lastUpdated': 'Stock last updated {date}',
+  'item.lastUpdatedToday': 'Stock last updated today',
   'use.title': 'Weekly use',
   'use.w3': '3 wks ago',
   'use.w2': '2 wks ago',

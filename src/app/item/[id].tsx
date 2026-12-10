@@ -69,6 +69,8 @@ export default function ItemDetail() {
     (a.expiry ?? '9999-12-31').localeCompare(b.expiry ?? '9999-12-31'),
   );
   const locale = language === 'ms' ? 'ms-MY' : 'en-MY';
+  // The newest change across all batches (older batches have no date, so they are skipped).
+  const lastUpdated = item.batches.reduce<string | undefined>((latest, b) => (b.updatedAt && (!latest || b.updatedAt > latest) ? b.updatedAt : latest), undefined);
   const unitWord = unitSingular(t, item.unit).toLowerCase();
 
   return (
@@ -256,6 +258,15 @@ export default function ItemDetail() {
           style={{ alignSelf: 'stretch', minHeight: 56 }}
           onPress={() => router.push({ pathname: '/update/[id]', params: { id: item.id } })}
         />
+        {lastUpdated ? (
+          <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: 4 }}>
+            {lastUpdated === toISODate(new Date())
+              ? t('item.lastUpdatedToday')
+              : t('item.lastUpdated', {
+                  date: parseISODate(lastUpdated).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                })}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('item.throwOne', { unit: unitWord })}

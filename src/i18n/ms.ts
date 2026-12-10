@@ -119,6 +119,8 @@ export const ms: Record<TKey, string> = {
   'date.invalid': 'Tarikh itu tidak wujud. Guna hari/bulan/tahun.',
   'add.typeDate': 'Atau taip tarikh',
   'batch.updated': 'Dikemas kini {date}',
+  'item.lastUpdated': 'Stok dikemas kini {date}',
+  'item.lastUpdatedToday': 'Stok dikemas kini hari ini',
   'use.title': 'Guna mingguan',
   'use.w3': '3 mgu lalu',
   'use.w2': '2 mgu lalu',
