@@ -10,7 +10,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { ToastProvider } from '@/components/toast';
 import { watchPlan } from '@/lib/billing';
@@ -19,6 +19,13 @@ import { Colors } from '@/constants/theme';
 import { InventoryProvider, useInventory } from '@/store/inventory';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * The item and Update stock screens are sheets. Android uses the native form sheet (half height, then full).
+ * On iPhone the native form sheet drew nothing inside (tested on iOS 27 in Expo Go), so iPhone uses the
+ * standard pop-up screen instead: same rounded top, swipe down to close.
+ */
+const SHEET_PRESENTATION = Platform.OS === 'ios' ? ('modal' as const) : ('formSheet' as const);
 
 function Gate({ children }: { children: ReactNode }) {
   const { ready, setPlan } = useInventory();
@@ -65,7 +72,7 @@ function Routes({ palette }: { palette: (typeof Colors)['light'] | (typeof Color
         <Stack.Screen
           name="update/[id]"
           options={{
-            presentation: 'formSheet',
+            presentation: SHEET_PRESENTATION,
             sheetAllowedDetents: [1],
             sheetGrabberVisible: true,
             sheetCornerRadius: 32,
@@ -75,7 +82,7 @@ function Routes({ palette }: { palette: (typeof Colors)['light'] | (typeof Color
         <Stack.Screen
           name="item/[id]"
           options={{
-            presentation: 'formSheet',
+            presentation: SHEET_PRESENTATION,
             sheetAllowedDetents: [0.62, 1],
             sheetGrabberVisible: true,
             sheetCornerRadius: 32,

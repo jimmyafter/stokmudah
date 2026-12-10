@@ -121,3 +121,5 @@ supabase         migrations and functions/scan (the deployed edge function)
 - **Message bars (toasts):** every message that floats above the tab bar (added, updated, used, thrown away, with Undo) is a yellow bar with dark amber text, an amber outline and an underlined Undo, so it is easy to see. Defined once in `src/components/toast.tsx`.
 
 **Item sheet:** a small line under the Update stock button says when the stock was last changed ("Stock last updated 7 Dec 2026", or "today"). It is the newest change across the item's batches; items whose batches have no date yet show nothing.
+
+**Sheets on iPhone:** the item sheet and Update stock use Android's native form sheet (half height, then full), but on iPhone they use the standard pop-up screen (`SHEET_PRESENTATION` in `src/app/_layout.tsx`), because the native form sheet showed blank content on an iPhone 14 with iOS 27 in Expo Go. Can be switched back once react-native-screens is updated and re-tested on an iPhone.
