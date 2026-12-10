@@ -42,7 +42,7 @@ function Row({ title, hint, right }: { title: string; hint?: string; right: Reac
   );
 }
 
-/** The name used in the Home greeting. Saved when the field loses focus. */
+/** The name used in the Home greeting. Saved as you type, so leaving the screen with Back never loses it. */
 function NameField() {
   const theme = useTheme();
   const { settings, setName, t } = useInventory();
@@ -50,7 +50,10 @@ function NameField() {
   return (
     <TextInput
       value={value}
-      onChangeText={setValue}
+      onChangeText={(text) => {
+        setValue(text);
+        setName(text);
+      }}
       onBlur={() => setName(value)}
       onSubmitEditing={() => setName(value)}
       placeholder={t('settings.namePlaceholder')}
