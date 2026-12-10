@@ -1,12 +1,15 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, useColorScheme, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { backupDue } from '@/lib/backup';
 import { Card } from '@/components/card';
 import { HealthRing } from '@/components/charts/health-ring';
+import { HERO, HomeHero } from '@/components/home-hero';
 import { Icon } from '@/components/icons';
 import { ItemRow } from '@/components/item-row';
 import { Screen } from '@/components/screen';
@@ -162,7 +165,17 @@ function PotatoHelper({ motion }: { motion: boolean }) {
 export default function HomeScreen() {
   const theme = useTheme();
   const { items, t, language, settings, lastBackupAt, backupNudgeSnoozedAt, dismissBackupNudge } = useInventory();
+  const insets = useSafeAreaInsets();
+  const scheme = useColorScheme();
   const [motion, setMotion] = useState(true);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  // The header is dark green, so the status bar icons turn white here; once the page scrolls under the bar they go dark again.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(scrolledPast ? 'dark' : 'light');
+      return () => setStatusBarStyle(scheme === 'dark' ? 'light' : 'dark');
+    }, [scrolledPast, scheme]),
+  );
   useEffect(() => {
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled().then((reduced) => live && setMotion(!reduced));
@@ -181,55 +194,104 @@ export default function HomeScreen() {
   });
 
   return (
-    <Screen tabBar>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="small" color="textMuted">
-            {dateLabel}
-          </Text>
-          <Text variant="title">
-            {settings.name ? `${t(greetingKey(now.getHours()))}, ${settings.name}` : t(greetingKey(now.getHours()))}
-          </Text>
+    <Screen tabBar insetTop={false} contentStyle={{ paddingTop: 0 }} onScrollY={(y) => setScrolledPast(y > 150)}>
+      <HomeHero paddingTop={insets.top + 16} paddingBottom={listLines.length > 0 ? 54 : 26}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="small" style={{ color: HERO.onHeroSoft }}>
+              {dateLabel}
+            </Text>
+            <Text variant="title" style={{ color: HERO.onHero }}>
+              {settings.name ? `${t(greetingKey(now.getHours()))}, ${settings.name}` : t(greetingKey(now.getHours()))}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.title')}
+            onPress={() => router.push('/settings')}
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 23,
+              backgroundColor: HERO.glass,
+              borderWidth: 1,
+              borderColor: HERO.glassLine,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Icon name="user" color={HERO.onHero} size={22} />
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('settings.title')}
-          onPress={() => router.push('/settings')}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: theme.surface,
-            alignItems: 'center',
-            justifyContent: 'center',
-            ...Shadow.card,
-          }}>
-          <Icon name="user" color={theme.text} size={22} />
-        </Pressable>
-      </View>
+
+        {items.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.healthTitle')}
+            accessibilityHint={t('home.healthHint')}
+            onPress={() => router.push('/stock')}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 26,
+              paddingHorizontal: 6,
+              paddingVertical: 4,
+              opacity: pressed ? 0.85 : 1,
+            })}>
+            <HealthRing counts={counts} caption={t('home.healthy')} onHero />
+            <View style={{ flex: 1, gap: 11 }}>
+              {[
+                { color: HERO.fine, label: t('home.fine', { n: counts.fine }) },
+                { color: HERO.low_, label: t('home.low', { n: counts.low }) },
+                { color: HERO.expiring, label: t('home.expiring', { n: counts.expiring }) },
+              ].map((row) => (
+                <View key={row.color} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Dot color={row.color} />
+                  <Text variant="small" weight={700} style={{ color: HERO.onHero, flexShrink: 1 }}>
+                    {row.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Pressable>
+        ) : null}
+      </HomeHero>
 
       {listLines.length > 0 ? (
-          <View style={{ backgroundColor: theme.deep, borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18, gap: 4, overflow: 'hidden' }}>
-            <View style={{ position: 'absolute', right: -34, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.07)' }} />
-            <View style={{ position: 'absolute', right: 30, bottom: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.06)' }} />
-            <Text variant="h2" numberOfLines={1} style={{ color: theme.onDeep }}>
+        <View
+          style={{
+            marginTop: -46,
+            backgroundColor: theme.surface,
+            borderRadius: 26,
+            paddingVertical: 12,
+            paddingLeft: 14,
+            paddingRight: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            ...Shadow.card,
+            shadowOpacity: 0.18,
+          }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="shop" color={theme.green} size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="body" weight={800} numberOfLines={1}>
               {t('home.listReady')}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 4 }}>
-              <Text variant="small" numberOfLines={2} style={{ color: theme.onDeep, opacity: 0.85, flex: 1 }}>
-                {t('home.listMeta', { n: listLines.length, total: Math.round(estimateTotal(listLines)) })}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('home.viewList')}
-                onPress={() => router.push('/shop')}
-                style={{ minHeight: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#DFF5E8', justifyContent: 'center' }}>
-                <Text variant="small" weight={800} style={{ color: '#1F5C4B' }}>
-                  {t('home.viewList')}
-                </Text>
-              </Pressable>
-            </View>
+            <Text variant="tiny" color="textMuted" numberOfLines={1}>
+              {t('home.listMeta', { n: listLines.length, total: Math.round(estimateTotal(listLines)) })}
+            </Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.viewList')}
+            onPress={() => router.push('/shop')}
+            style={{ minHeight: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: theme.primary, justifyContent: 'center' }}>
+            <Text variant="small" weight={800} style={{ color: theme.onPrimary }}>
+              {t('home.viewList')}
+            </Text>
+          </Pressable>
+        </View>
       ) : null}
 
       {backupDue(items.length, lastBackupAt, backupNudgeSnoozedAt) ? (
@@ -285,39 +347,7 @@ export default function HomeScreen() {
             onPress={() => router.push('/camera')}
           />
         </Card>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.healthTitle')}
-          accessibilityHint={t('home.healthHint')}
-          onPress={() => router.push('/stock')}
-          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          <HealthRing counts={counts} caption={t('home.healthy')} />
-          <View style={{ flex: 1, gap: 8 }}>
-            <Text variant="h3">{t('home.healthTitle')}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Dot color={theme.green} />
-              <Text variant="small" color="textSoft">
-                {t('home.fine', { n: counts.fine })}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Dot color={theme.amber} />
-              <Text variant="small" color="textSoft">
-                {t('home.low', { n: counts.low })}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Dot color={theme.red} />
-              <Text variant="small" color="textSoft">
-                {t('home.expiring', { n: counts.expiring })}
-              </Text>
-            </View>
-          </View>
-        </Card>
-        </Pressable>
-      )}
+      ) : null}
 
       <GardenRow />
 

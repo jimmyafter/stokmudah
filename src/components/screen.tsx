@@ -19,6 +19,8 @@ interface ScreenProps {
   floatingFooter?: boolean;
   /** Set false inside a bottom sheet, which has no status bar above it. */
   insetTop?: boolean;
+  /** Called with the scroll position, for screens that change something (like the status bar colour) as they scroll. */
+  onScrollY?: (y: number) => void;
 }
 
 export interface Measurable {
@@ -51,7 +53,7 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, floatingFooter = false, insetTop = true }: ScreenProps) {
+export function Screen({ children, scroll = true, insetBottom = false, tabBar = false, contentStyle, footer, floatingFooter = false, insetTop = true, onScrollY }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // The floating tab bar hides behind the keyboard, so its reserved room is not needed while typing.
@@ -97,7 +99,10 @@ export function Screen({ children, scroll = true, insetBottom = false, tabBar = 
       {scroll ? (
         <ScrollView
           ref={scroller}
-          onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
+          onScroll={(e) => {
+            offset.current = e.nativeEvent.contentOffset.y;
+            onScrollY?.(offset.current);
+          }}
           scrollEventThrottle={32}
           contentContainerStyle={[padding, contentStyle]}
           keyboardShouldPersistTaps="handled"
