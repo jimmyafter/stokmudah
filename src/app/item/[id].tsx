@@ -344,6 +344,8 @@ export default function ItemDetail() {
         label={t('item.delete')}
         small
         variant="ghost"
+        // Only as wide as its words, centred, so a slip of the thumb beside it does not open the delete question.
+        style={{ alignSelf: 'center', marginTop: 8 }}
         onPress={() => setAskDelete(true)}
       />
         </>
