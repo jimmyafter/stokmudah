@@ -17,6 +17,7 @@ import { Chip } from '@/components/chip';
 import { DateInput } from '@/components/date-input';
 import { Stepper } from '@/components/stepper';
 import { Icon } from '@/components/icons';
+import { HoldToThrow } from '@/components/hold-to-throw';
 import { Pill } from '@/components/pill';
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { UsedAnimation } from '@/components/used-animation';
@@ -267,33 +268,19 @@ export default function ItemDetail() {
                 })}
           </Text>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('item.throwOne', { unit: unitWord })}
+        <HoldToThrow
+          label={t('item.throwHold', { unit: unitWord })}
+          holdingLabel={t('item.throwHolding')}
           disabled={item.quantity <= 0}
-          hitSlop={6}
-          onPress={() => {
+          onComplete={() => {
             const undo = removePack(item.id, 'thrown');
             afterAnim.current = undo
               ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
               : null;
             setUsedAnim('thrown');
           }}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            paddingHorizontal: 14,
-            marginTop: 4,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            opacity: item.quantity <= 0 ? 0.4 : pressed ? 0.6 : 1,
-          })}>
-          <Icon name="trash" color={theme.redText} size={18} />
-          <Text weight={800} color="redText" style={{ fontSize: 15 }}>
-            {t('item.throwOne', { unit: unitWord })}
-          </Text>
-        </Pressable>
-        <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: -2 }}>
+        />
+        <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: 2 }}>
           {t('item.throwNote', { unit: unitWord })}
         </Text>
       </View>
