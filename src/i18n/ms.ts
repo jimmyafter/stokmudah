@@ -113,7 +113,7 @@ export const ms: Record<TKey, string> = {
   'item.throwAway': 'Buang',
   'item.throwHold': 'Tekan lama untuk buang 1 {unit}',
   'item.throwHolding': 'Terus tekan…',
-  'item.throwNote': 'Mengurangkan 1 {unit} dan dikira sebagai dibazirkan, bukan digunakan.',
+  'item.throwNote': 'Untuk barang yang rosak atau busuk.',
   'item.notFound': 'Barang ini sudah tiada.',
   'item.edit': 'Ubah barang',
   'date.placeholder': 'HH/BB/TTTT',

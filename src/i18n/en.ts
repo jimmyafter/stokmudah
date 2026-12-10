@@ -111,7 +111,7 @@ export const en = {
   'item.throwAway': 'Throw away',
   'item.throwHold': 'Hold to throw away 1 {unit}',
   'item.throwHolding': 'Keep holding…',
-  'item.throwNote': 'Takes off 1 {unit} and counts it as wasted, not used.',
+  'item.throwNote': 'For damaged or rotten items.',
   'item.notFound': 'This item no longer exists.',
   'item.edit': 'Edit item',
   'date.placeholder': 'DD/MM/YYYY',
