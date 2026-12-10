@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 /** Deep-to-light greens of the Home header. Same in light and dark mode: it is a brand surface. */
 export const HERO = {
@@ -17,51 +17,54 @@ export const HERO = {
   expiring: '#FF8E6E',
 };
 
-function Glow({ size, color, opacity, id, style }: { size: number; color: string; opacity: number; id: string; style: object }) {
-  return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={color} stopOpacity={opacity} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width={size} height={size} fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
+const RADIUS = 40;
 
-/** The green header of Home: a gradient with rounded bottom corners and two soft glows. Children sit on top. */
+/**
+ * The green header of Home: a gradient with rounded bottom corners and two soft glows. Children sit on top.
+ * The shape is drawn in one SVG sized to the real height (not clipped with overflow), because Android keeps
+ * stale corners when a clipped view grows after first layout, as it does when a long name wraps the greeting.
+ */
 export function HomeHero({ children, paddingTop, paddingBottom }: { children: ReactNode; paddingTop: number; paddingBottom: number }) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const { w, h } = size;
+  const shape = `M0 0H${w}V${h - RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${w - RADIUS} ${h}H${RADIUS}A${RADIUS} ${RADIUS} 0 0 1 0 ${h - RADIUS}Z`;
   return (
     <View
-      style={{
-        marginHorizontal: -20,
-        paddingHorizontal: 20,
-        paddingTop,
-        paddingBottom,
-        borderBottomLeftRadius: 40,
-        borderBottomRightRadius: 40,
-        overflow: 'hidden',
-        gap: 14,
-      }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-        <Svg width="100%" height="100%" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id="heroGrad" x1="0.3" y1="0" x2="0.7" y2="1">
-              <Stop offset="0" stopColor={HERO.top} />
-              <Stop offset="0.38" stopColor={HERO.mid} />
-              <Stop offset="0.75" stopColor={HERO.low} />
-              <Stop offset="1" stopColor={HERO.bottom} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGrad)" />
-        </Svg>
-      </View>
-      <Glow id="heroGlowA" size={300} color="#FFFFFF" opacity={0.2} style={{ right: -110, top: -110 }} />
-      <Glow id="heroGlowB" size={240} color="#F2C35B" opacity={0.16} style={{ left: -100, bottom: -60 }} />
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        setSize((old) => (old.w === width && old.h === height ? old : { w: width, h: height }));
+      }}
+      style={{ marginHorizontal: -20, paddingHorizontal: 20, paddingTop, paddingBottom, gap: 14 }}>
+      {w > 0 ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }}>
+          <Svg width={w} height={h}>
+            <Defs>
+              <LinearGradient id="heroGrad" x1="0.3" y1="0" x2="0.7" y2="1">
+                <Stop offset="0" stopColor={HERO.top} />
+                <Stop offset="0.38" stopColor={HERO.mid} />
+                <Stop offset="0.75" stopColor={HERO.low} />
+                <Stop offset="1" stopColor={HERO.bottom} />
+              </LinearGradient>
+              <RadialGradient id="heroGlowA" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.2} />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </RadialGradient>
+              <RadialGradient id="heroGlowB" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor="#F2C35B" stopOpacity={0.16} />
+                <Stop offset="1" stopColor="#F2C35B" stopOpacity={0} />
+              </RadialGradient>
+              <ClipPath id="heroClip">
+                <Path d={shape} />
+              </ClipPath>
+            </Defs>
+            <G clipPath="url(#heroClip)">
+              <Path d={shape} fill="url(#heroGrad)" />
+              <Circle cx={w + 40} cy={-40} r={150} fill="url(#heroGlowA)" />
+              <Circle cx={-50} cy={h - 30} r={120} fill="url(#heroGlowB)" />
+            </G>
+          </Svg>
+        </View>
+      ) : null}
       {children}
     </View>
   );
