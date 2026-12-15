@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icons';
 import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
-import { chatOnWhatsApp, SUPPORT_EMAIL, SUPPORT_PHONE, versionLabel, writeToSupport } from '@/lib/support';
+import { chatOnWhatsApp, openPrivacyPolicy, SUPPORT_EMAIL, SUPPORT_PHONE, versionLabel, writeToSupport } from '@/lib/support';
 import { useInventory } from '@/store/inventory';
 
 interface AboutSheetProps {
@@ -164,6 +164,14 @@ export function AboutSheet({ visible, onClose }: AboutSheetProps) {
             title={t('about.whatsapp')}
             hint={SUPPORT_PHONE}
             onPress={() => chatOnWhatsApp(t)}
+          />
+          <ActionRow
+            icon="check"
+            tint={theme.primarySoft}
+            ink={theme.primaryDark}
+            title={t('about.privacyPolicy')}
+            hint={t('about.privacyPolicyHint')}
+            onPress={() => openPrivacyPolicy(t)}
             last
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 }}>

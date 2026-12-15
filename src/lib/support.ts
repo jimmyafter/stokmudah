@@ -1,11 +1,15 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
+import * as WebBrowser from 'expo-web-browser';
 import { Alert, Linking, Platform } from 'react-native';
 
 import type { TFunction } from '@/i18n';
 
 export const SUPPORT_EMAIL = 'support@stokmudah.com';
 export const SUPPORT_PHONE = '+60 11-3375 4814';
+/** Hosted from the repo's docs folder with GitHub Pages (Settings > Pages > main /docs). */
+export const PRIVACY_URL = 'https://jimmyafter.github.io/stokmudah/privacy.html';
+export const SUPPORT_URL = 'https://jimmyafter.github.io/stokmudah/';
 const SUPPORT_WHATSAPP = '601133754814';
 
 type Translate = TFunction;
@@ -47,5 +51,13 @@ export async function chatOnWhatsApp(t: Translate) {
     await Linking.openURL(url);
   } catch {
     Alert.alert(t('about.noWhatsApp', { phone: SUPPORT_PHONE }));
+  }
+}
+
+export async function openPrivacyPolicy(t: Translate) {
+  try {
+    await WebBrowser.openBrowserAsync(PRIVACY_URL);
+  } catch {
+    Alert.alert(t('about.noPrivacy', { url: PRIVACY_URL }));
   }
 }
