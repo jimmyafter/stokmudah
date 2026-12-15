@@ -37,6 +37,8 @@ interface Persisted {
   usage: UsageEvent[];
   /** True once the "first two items" celebration has been shown. */
   celebrated: boolean;
+  /** True once the person has seen the note that AI scan photos are sent off the phone to be read. */
+  aiNoticeSeen?: boolean;
   /** The watering game. */
   garden: Garden;
   /** ISO time of the last backup the user made. */
@@ -84,6 +86,8 @@ interface InventoryValue {
   usage: UsageEvent[];
   celebrated: boolean;
   markCelebrated: () => void;
+  aiNoticeSeen: boolean;
+  markAiNoticeSeen: () => void;
   garden: Garden;
   /** Plant a new seed (first time, or after the last plant died or finished). */
   plantSeed: () => void;
@@ -193,6 +197,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             // People who already have items never see the first-items celebration.
             celebrated: saved.celebrated ?? (saved.items?.length ?? 0) >= 1,
             garden: { ...defaultGarden, ...saved.garden },
+            aiNoticeSeen: saved.aiNoticeSeen,
             lastBackupAt: saved.lastBackupAt,
             backupNudgeSnoozedAt: saved.backupNudgeSnoozedAt,
           });
@@ -515,6 +520,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   }, [ready, settleGarden]);
 
   const markCelebrated = useCallback(() => patch((c) => ({ ...c, celebrated: true })), [patch]);
+  const markAiNoticeSeen = useCallback(() => patch((c) => ({ ...c, aiNoticeSeen: true })), [patch]);
 
   const setName = useCallback(
     (name: string) => patch((c) => ({ ...c, settings: { ...c.settings, name: name.trim().slice(0, 30) } })),
@@ -737,6 +743,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       usage: state.usage,
       celebrated: state.celebrated,
       markCelebrated,
+      aiNoticeSeen: state.aiNoticeSeen ?? false,
+      markAiNoticeSeen,
       garden: state.garden,
       plantSeed,
       waterPlant,
@@ -778,7 +786,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
     }),
     [
-      ready, state, language, markCelebrated, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
+      ready, state, language, markCelebrated, markAiNoticeSeen, t, addPurchase, updateItem, countItem, addPlace, renamePlace, removePlace, deleteItem, removePack, setLanguage, setName,
       setPayday, setReminder, setRecipient, removeRecipient, addExtra, renameExtra, removeExtra,
       toggleExcluded, setShopQty, resetDemo, clearAll, state.garden, plantSeed, waterPlant, settleGarden, setGardenReminder, state.lastBackupAt, state.backupNudgeSnoozedAt, dismissBackupNudge, getBackupData, markBackedUp, restoreBackup, freeSlotsLeft, wouldExceedLimit, setPlan, completeOnboarding,
     ],

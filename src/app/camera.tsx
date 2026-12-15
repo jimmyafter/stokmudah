@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AiNoticeSheet } from '@/components/ai-notice-sheet';
 import { AddItemForm } from '@/components/add-item-form';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
@@ -44,7 +45,8 @@ type Mode = (typeof MODES)[number];
 export default function CameraScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { t, items, addPurchase, celebrated, markCelebrated, plan } = useInventory();
+  const { t, items, addPurchase, celebrated, markCelebrated, plan, aiNoticeSeen, markAiNoticeSeen } = useInventory();
+  const [askAi, setAskAi] = useState(false);
   const toast = useToast();
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(MODES.includes(params.mode as Mode) ? (params.mode as Mode) : 'barcode');
@@ -134,6 +136,11 @@ export default function CameraScreen() {
 
   async function snap() {
     if (stage.name !== 'scan' || !camera.current) return;
+    // The first AI scan explains that the photo is sent off the phone to be read, and waits for OK.
+    if (aiMode && !aiNoticeSeen) {
+      setAskAi(true);
+      return;
+    }
     setNotice(undefined);
     let uri: string | undefined;
     try {
@@ -395,6 +402,18 @@ export default function CameraScreen() {
           onPress={() => setStage({ name: 'form', initialName: '', lookup: 'none' })}
         />
       </View>
+      <AiNoticeSheet
+        visible={askAi}
+        title={t('camera.aiNoticeTitle')}
+        body={t('camera.aiNoticeBody')}
+        okLabel={t('camera.aiNoticeOk')}
+        cancelLabel={t('camera.aiNoticeNo')}
+        onOk={() => {
+          markAiNoticeSeen();
+          setAskAi(false);
+        }}
+        onCancel={() => setAskAi(false)}
+      />
     </View>
   );
 }
