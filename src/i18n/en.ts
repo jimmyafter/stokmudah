@@ -125,7 +125,7 @@ export const en = {
   'use.w2': '2 wks ago',
   'use.w1': 'Last wk',
   'use.now': 'This wk',
-  'use.empty': 'Nothing used yet. Tap Used it or Count now and your weekly use shows here.',
+  'use.empty': 'Nothing used yet. When you reduce packs in Update stock, your weekly use shows here.',
   'use.avg': 'About {n} {unit} a week.',
   'use.runsOut': 'At this pace it runs out in about {days} days.',
   'use.notEnough': 'Not enough data yet. A forecast appears after about two weeks of use.',

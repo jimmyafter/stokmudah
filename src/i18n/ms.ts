@@ -127,7 +127,7 @@ export const ms: Record<TKey, string> = {
   'use.w2': '2 mgu lalu',
   'use.w1': 'Mgu lepas',
   'use.now': 'Mgu ini',
-  'use.empty': 'Belum ada guna. Tekan Sudah guna atau Kira sekarang dan guna mingguan akan muncul di sini.',
+  'use.empty': 'Belum ada guna. Bila anda kurangkan bungkus dalam Kemas kini stok, guna mingguan akan muncul di sini.',
   'use.avg': 'Kira-kira {n} {unit} seminggu.',
   'use.runsOut': 'Pada kadar ini ia habis dalam lebih kurang {days} hari.',
   'use.notEnough': 'Data belum cukup. Ramalan muncul selepas kira-kira dua minggu guna.',

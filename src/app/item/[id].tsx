@@ -18,6 +18,7 @@ import { DateInput } from '@/components/date-input';
 import { Stepper } from '@/components/stepper';
 import { Icon } from '@/components/icons';
 import { HoldToThrow } from '@/components/hold-to-throw';
+import { WeeklyUse } from '@/components/weekly-use';
 import { Pill } from '@/components/pill';
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { UsedAnimation } from '@/components/used-animation';
@@ -324,6 +325,8 @@ export default function ItemDetail() {
           );
         })}
       </View>
+
+      <WeeklyUse item={item} />
 
       {item.price !== undefined ? (
         <Text variant="small" color="textMuted">
