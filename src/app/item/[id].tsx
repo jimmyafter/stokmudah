@@ -332,28 +332,28 @@ export default function ItemDetail() {
         </Text>
       ) : null}
 
-      <View style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
-          <HoldToThrow
-            label={t('item.throwHold', { unit: unitWord })}
-            holdingLabel={t('item.throwHolding')}
-            disabled={item.quantity <= 0}
-            onComplete={() => {
-              const undo = removePack(item.id, 'thrown');
-              afterAnim.current = undo
-                ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
-                : null;
-              setUsedAnim('thrown');
-            }}
-          />
-          <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: -2 }}>
-            {t('item.throwNote', { unit: unitWord })}
-          </Text>
+      <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 14, marginTop: 4 }}>
+        <Text variant="h3">{t('item.throwTitle')}</Text>
+        <HoldToThrow
+          label={t('item.throwHold', { unit: unitWord })}
+          holdingLabel={t('item.throwHolding')}
+          disabled={item.quantity <= 0}
+          onComplete={() => {
+            const undo = removePack(item.id, 'thrown');
+            afterAnim.current = undo
+              ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
+              : null;
+            setUsedAnim('thrown');
+          }}
+        />
+      </Card>
+      <View style={{ alignItems: 'center' }}>
       <Button
         label={t('item.delete')}
         small
         variant="ghost"
         // Only as wide as its words, centred, so a slip of the thumb beside it does not open the delete question.
-        style={{ alignSelf: 'center', marginTop: 16 }}
+        style={{ alignSelf: 'center', marginTop: 10 }}
         onPress={() => setAskDelete(true)}
       />
       </View>
