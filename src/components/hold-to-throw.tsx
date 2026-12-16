@@ -74,10 +74,9 @@ export function HoldToThrow({ label, holdingLabel, disabled = false, onComplete 
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       style={{
         alignSelf: 'center',
-        minHeight: 44,
-        marginTop: 8,
-        paddingHorizontal: 26,
-        borderRadius: 22,
+        minHeight: 34,
+        paddingHorizontal: 18,
+        borderRadius: 17,
         overflow: 'hidden',
         justifyContent: 'center',
         backgroundColor: theme.redSoft,
@@ -98,9 +97,9 @@ export function HoldToThrow({ label, holdingLabel, disabled = false, onComplete 
           }}
         />
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <Icon name="trash" color={theme.redText} size={18} />
-        <Text weight={800} color="redText" style={{ fontSize: 15 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <Icon name="trash" color={theme.redText} size={15} />
+        <Text weight={700} color="redText" style={{ fontSize: 13 }}>
           {holding ? holdingLabel : label}
         </Text>
       </View>

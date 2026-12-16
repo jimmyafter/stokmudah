@@ -268,21 +268,6 @@ export default function ItemDetail() {
                 })}
           </Text>
         ) : null}
-        <HoldToThrow
-          label={t('item.throwHold', { unit: unitWord })}
-          holdingLabel={t('item.throwHolding')}
-          disabled={item.quantity <= 0}
-          onComplete={() => {
-            const undo = removePack(item.id, 'thrown');
-            afterAnim.current = undo
-              ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
-              : null;
-            setUsedAnim('thrown');
-          }}
-        />
-        <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: 2 }}>
-          {t('item.throwNote', { unit: unitWord })}
-        </Text>
       </View>
 
       <Text variant="h2" style={{ marginTop: 6 }}>
@@ -295,15 +280,7 @@ export default function ItemDetail() {
         {batches.map((batch) => {
           const days = batch.expiry ? daysUntil(batch.expiry) : null;
           return (
-            <Pressable
-              key={batch.id}
-              accessibilityRole="button"
-              accessibilityLabel={t('batch.edit')}
-              onPress={() => {
-                setBatchId(batch.id);
-                setBatchQty(batch.quantity);
-                setBatchDate(formatUserDate(batch.expiry));
-              }}>
+            <View key={batch.id}>
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
               <View style={{ flex: 1 }}>
                 <Text variant="h3">
@@ -324,11 +301,26 @@ export default function ItemDetail() {
                   </Text>
                 ) : null}
               </View>
-              {days !== null ? (
-                <Pill label={formatDays(t, days)} tone={days < 0 ? 'red' : days <= item.warnDays ? 'red' : 'green'} />
-              ) : null}
+              <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                {days !== null ? (
+                  <Pill label={formatDays(t, days)} tone={days < 0 ? 'red' : days <= item.warnDays ? 'red' : 'green'} />
+                ) : null}
+                {/* Only this small button opens the editor, so a thumb brushing the card while scrolling does nothing. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('batch.edit')}
+                  onPress={() => {
+                    setBatchId(batch.id);
+                    setBatchQty(batch.quantity);
+                    setBatchDate(formatUserDate(batch.expiry));
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1.5, borderColor: theme.primary, backgroundColor: theme.surface }}>
+                  <Icon name="edit" color={theme.primaryDark} size={13} />
+                  <Text weight={700} color="primaryDark" style={{ fontSize: 12 }}>{t('batch.editShort')}</Text>
+                </Pressable>
+              </View>
             </Card>
-            </Pressable>
+            </View>
           );
         })}
       </View>
@@ -340,14 +332,31 @@ export default function ItemDetail() {
         </Text>
       ) : null}
 
+      <View style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <HoldToThrow
+            label={t('item.throwHold', { unit: unitWord })}
+            holdingLabel={t('item.throwHolding')}
+            disabled={item.quantity <= 0}
+            onComplete={() => {
+              const undo = removePack(item.id, 'thrown');
+              afterAnim.current = undo
+                ? { undo, message: t('toast.thrown', { name: item.name, qty: Math.max(0, item.quantity - 1) }) }
+                : null;
+              setUsedAnim('thrown');
+            }}
+          />
+          <Text variant="tiny" color="textMuted" style={{ textAlign: 'center', marginTop: -2 }}>
+            {t('item.throwNote', { unit: unitWord })}
+          </Text>
       <Button
         label={t('item.delete')}
         small
         variant="ghost"
         // Only as wide as its words, centred, so a slip of the thumb beside it does not open the delete question.
-        style={{ alignSelf: 'center', marginTop: 8 }}
+        style={{ alignSelf: 'center', marginTop: 16 }}
         onPress={() => setAskDelete(true)}
       />
+      </View>
         </>
       )}
       <UsedAnimation visible={usedAnim !== null} kind={usedAnim ?? 'used'} unit={unitSingular(t, item.unit).toLowerCase()} onDone={() => {
