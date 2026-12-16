@@ -135,3 +135,5 @@ supabase         migrations and functions/scan (the deployed edge function)
 **Android permissions:** only camera and read contacts are requested. `RECORD_AUDIO` and `WRITE_CONTACTS` are listed under `android.blockedPermissions` in `app.json`, so libraries cannot add them back.
 
 **Batches are edited with a small Edit button:** each batch card on the item sheet has an outlined "Edit" (Ubah) button under its days pill. Only that button opens the batch editor; tapping or brushing the card itself does nothing, so scrolling cannot open it by accident.
+
+**Splash screen:** solid green (#01644E, same in light and dark) with the full-colour milk-carton icon above a white "StokMudah" wordmark (`assets/images/splash-logo.png`, set in the `expo-splash-screen` plugin in `app.json`). It only shows in an installed build (APK or store), not in Expo Go. The icon has a feathered edge so it blends into the green.
